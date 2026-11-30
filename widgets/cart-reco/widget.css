@@ -312,6 +312,9 @@
   .w-cart-reco .w-card__step { width: 44px; }
 }
 
+/* Option "Dodaj do koszyka" off (Standard): products only, at every width */
+.w-cart-reco.is-standard .w-card__cart { display: none; }
+
 /* Narrow cards (e.g. 4 per view next to the summary at 1024–1279px): no icon, smaller text */
 .w-cart-reco .w-card { container-type: inline-size; }
 @media (min-width: 640px) {

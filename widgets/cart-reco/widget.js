@@ -5,12 +5,13 @@
    Requires core/tracker.js, core/carousel.js and core/cart.js – the build inserts them earlier.
    Basket controls read and change the shared demo basket (ROI.cart); cart tracking
    (product.addToCart, product.removeFromCart, cart.status) is sent by core/cart.js.
+   Demo options (ROI.options, the "Opcje" window): "Dodaj do koszyka" on / off (off = Standard).
    The script sits at the end of <body>, so the DOM is already ready.
    ===================================================================== */
 (() => {
   'use strict';
 
-  const { track, tracker, Carousel, cart } = window.ROI;
+  const { track, tracker, Carousel, cart, options } = window.ROI;
   const cfg = window.ROI_CONFIG;
   const products = window.ROI_PRODUCTS;
   const texts = cfg.texts;
@@ -272,6 +273,25 @@
       track('product_click', { product_id: id, position, product_url: p.url });
     }
   });
+
+  // --- Demo options: described here, shown by preview.html (nothing is shown on a standalone page) ---
+  // Standard = products only; the class hides the basket controls on originals and clones alike.
+  // The basket itself (ROI.cart) is not touched, so switching back shows the current quantities.
+  if (options) {
+    options.register({
+      id: 'cart-reco',
+      title: 'Uzupełnij zamówienie',
+      base: { label: 'Standard', rbh: 0 }, // placeholder values: set the real RBH per option
+      fields: [
+        { key: 'addToCart', type: 'switch', label: 'Dodaj do koszyka', rbh: 0, value: true }
+      ],
+      onChange: (key, value) => {
+        if (key === 'addToCart') root.classList.toggle('is-standard', !value);
+      }
+    });
+  } else {
+    console.warn('[cart-reco] ROI.options is missing: the "Opcje" window needs core/preview-bridge.js in the build');
+  }
 
   // widget_view – once, when at least 50% of the widget is visible
   tracker.observeOnce(root, () => {
