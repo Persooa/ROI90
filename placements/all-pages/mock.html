@@ -79,11 +79,7 @@
   }
 </style>
 
-<!-- ROI frame with the widget (right below the buy box: cross-sell, similar, last seen) -->
-<div class="roi-frame">
-  <span class="roi-frame__label">{{frameLabel}}</span>
-  {{widget}}
-</div>
+{{slot:before}}
 
 <header class="mk-top roi-bg" aria-hidden="true">
   <div class="mk-top__in">
@@ -159,3 +155,5 @@
     <div><div class="sk" style="width:70%"></div><div class="sk" style="width:50%"></div><div class="sk" style="width:60%"></div></div>
   </div>
 </footer>
+
+{{slot:after}}

@@ -5,6 +5,7 @@
     {
       "vertical": "home",
       "widget": "bar",
+      "slot": "before",
       "frameLabel": "Belka top",
       "pageTitle": "Belka top | Demo ROI",
       "pageDescription": "Demo ramki rekomendacyjnej „Ostatnio oglądane” na stronie głównej sklepu – wersja desktop i mobile.",
@@ -17,6 +18,7 @@
     {
       "vertical": "home",
       "widget": "slide",
+      "slot": "after",
       "frameLabel": "Slide",
       "pageTitle": "Slide | Demo ROI",
       "pageDescription": "Demo ramki rekomendacyjnej Slide",

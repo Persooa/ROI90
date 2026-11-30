@@ -123,11 +123,7 @@
         <div class="mk-vars"><div class="sk sk--pill"></div><div class="sk sk--pill"></div><div class="sk sk--pill"></div><div class="sk sk--pill"></div></div>
       </div>
 
-      <!-- ROI frame around the widget only (outside .roi-bg, so the button stays clickable) -->
-      <div class="roi-frame">
-        <span class="roi-frame__label">{{frameLabel}}</span>
-        {{widget}}
-      </div>
+      {{slot:add_to_cart}}
 
       <div class="mk-info__sk roi-bg" aria-hidden="true">
         <div class="mk-desc">

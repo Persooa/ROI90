@@ -62,11 +62,7 @@
     </div>
   </div>
 
-  <!-- ROI frame with the widget -->
-  <div class="roi-frame">
-    <span class="roi-frame__label">{{frameLabel}}</span>
-    {{widget}}
-  </div>
+  {{slot:main}}
 
   <div class="roi-bg" aria-hidden="true">
     <div class="sk mk-h"></div>

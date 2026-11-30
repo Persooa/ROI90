@@ -5,6 +5,7 @@
     {
       "vertical": "home",
       "widget": "last-seen",
+      "slot": "main",
       "frameLabel": "Scenariusz ROI · Ostatnio oglądane na stronie głównej",
       "pageTitle": "Ostatnio oglądane – strona główna | Demo ROI",
       "pageDescription": "Demo ramki rekomendacyjnej „Ostatnio oglądane” na stronie głównej sklepu – wersja desktop i mobile.",

@@ -5,6 +5,7 @@
     {
       "vertical": "home",
       "widget": "add-to-cart",
+      "slot": "add_to_cart",
       "frameLabel": "Dodaj do koszyka",
       "pageTitle": "Dodaj do koszyka | Demo ROI",
       "pageDescription": "Demo ramki rekomendacyjnej „Kup także” na stronie produktu – wersja desktop i mobile.",
@@ -18,6 +19,7 @@
     {
       "vertical": "home",
       "widget": "promo-timer",
+      "slot": "add_to_cart",
       "frameLabel": "Scenariusz ROI · Promocja z timerem na karcie produktu",
       "pageTitle": "Promocja z timerem – karta produktu | Demo ROI",
       "pageDescription": "Demo ramki z kodem rabatowym i timerem na karcie produktu – wersja desktop i mobile.",

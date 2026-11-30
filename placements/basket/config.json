@@ -5,6 +5,7 @@
     {
       "vertical": "home",
       "widget": "cart-reco",
+      "slot": "main",
       "frameLabel": "Scenariusz ROI · Rekomendacje w koszyku",
       "pageTitle": "Uzupełnij zamówienie – koszyk | Demo ROI",
       "pageDescription": "Demo ramki rekomendacyjnej „Uzupełnij zamówienie” w koszyku – wersja desktop i mobile.",

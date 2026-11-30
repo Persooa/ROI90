@@ -5,6 +5,7 @@
     {
       "vertical": "home",
       "widget": "bestseller",
+      "slot": "bottom",
       "frameLabel": "Scenariusz ROI · Bestsellery na stronie 404",
       "pageTitle": "Bestsellery – strona 404 | Demo ROI",
       "pageDescription": "Demo ramki rekomendacyjnej „Bestsellery” na stronie błędu 404 – wersja desktop i mobile.",
