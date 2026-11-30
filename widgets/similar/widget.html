@@ -1,19 +1,24 @@
-<!-- Widget: Similar products -->
+<!-- Widget: Similar products (Swiper). Swiper comes from a CDN: the <link> and <script> below run before widget.js,
+     which is inlined at the end of <body>. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
+<script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
 <section class="w-widget w-similar" id="{{widgetId}}" aria-labelledby="{{widgetId}}-title" data-widget="similar">
   <h2 class="w-title" id="{{widgetId}}-title">{{title}}</h2>
   {{subtitleHtml}}
-  <div class="w-carousel" data-carousel>
-    <!-- DOM order = Tab order: prev → cards → next -->
-    <button class="w-carousel__arrow w-carousel__arrow--prev" type="button" data-carousel-prev aria-label="{{labelPrev}}">
+  <div class="w-sw">
+    <!-- Arrows sit outside .swiper (it clips its content), so they can overlap the edges -->
+    <button class="w-sw__arrow w-sw__arrow--prev" type="button" data-sw-prev aria-label="{{labelPrev}}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
     </button>
-    <div class="w-carousel__viewport" data-carousel-viewport tabindex="0" role="region" aria-roledescription="karuzela" aria-label="{{title}}">
-      <!-- cards rendered by widget.js -->
+    <div class="swiper" data-sw>
+      <div class="swiper-wrapper">
+        <!-- slides (.swiper-slide) rendered by widget.js -->
+      </div>
     </div>
-    <button class="w-carousel__arrow w-carousel__arrow--next" type="button" data-carousel-next aria-label="{{labelNext}}">
+    <button class="w-sw__arrow w-sw__arrow--next" type="button" data-sw-next aria-label="{{labelNext}}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg>
     </button>
   </div>
   <!-- Dashes: mobile only (hidden on desktop in widget.css) -->
-  <ol class="w-dots" data-carousel-dots aria-label="{{labelDots}}"></ol>
+  <div class="swiper-pagination w-dots" data-sw-dots aria-label="{{labelDots}}"></div>
 </section>
