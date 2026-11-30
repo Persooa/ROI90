@@ -2,13 +2,13 @@
    widgets/similar/widget.js – "Similar products" widget
    Data: window.ROI_PRODUCTS (normalized by build.js; picked by the `anchor`
    product's categoryL1), window.ROI_CONFIG.
-   Requires core/tracker.js and core/carousel.js – the build inserts them earlier.
+   Requires core/tracker.js (the build inserts it earlier) and Swiper (bundle loaded by widget.html).
    The script sits at the end of <body>, so the DOM is already ready.
    ===================================================================== */
 (() => {
   'use strict';
 
-  const { track, tracker, Carousel } = window.ROI;
+  const { track, tracker } = window.ROI;
   const cfg = window.ROI_CONFIG;
   const products = window.ROI_PRODUCTS;
   const texts = cfg.texts;
@@ -113,13 +113,11 @@
       slot('rowLowest').hidden = false;
     }
 
-    const item = document.createElement('div');
-    item.className = 'w-carousel__item';
-    item.setAttribute('role', 'group');
-    item.setAttribute('aria-roledescription', 'slajd');
-    item.setAttribute('aria-label', `${index + 1} / ${products.length}`);
-    item.append(card);
-    return item;
+    // Swiper's a11y module adds role, roledescription and the "n / total" label to each slide
+    const slide = document.createElement('div');
+    slide.className = 'swiper-slide';
+    slide.append(card);
+    return slide;
   };
 
   // --- Init ---
@@ -137,29 +135,72 @@
     return;
   }
 
-  const viewport = root.querySelector('[data-carousel-viewport]');
-  viewport.append(...products.map(renderCard));
+  const swiperEl = root.querySelector('[data-sw]');
+  swiperEl.querySelector('.swiper-wrapper').append(...products.map(renderCard));
+
+  // Cards per view by container width (Swiper breakpoints use the viewport width). Fractions show a peek of the next card.
+  const BREAKPOINTS = {
+    0: { slidesPerView: 1.4, spaceBetween: 12 },
+    480: { slidesPerView: 2.2, spaceBetween: 12 },
+    768: { slidesPerView: 3, spaceBetween: 16 },
+    1024: { slidesPerView: 4, spaceBetween: 16 },
+    1200: { slidesPerView: 5, spaceBetween: 16 }
+  };
 
   const EVENT_BY_SOURCE = {
     next: 'carousel_next',
     prev: 'carousel_prev',
     swipe: 'carousel_swipe',
     dot: 'carousel_dot',
+    keyboard: 'carousel_keyboard',
     autoplay: 'carousel_autoplay'
   };
 
-  const carousel = Carousel(root.querySelector('[data-carousel]'), {
-    step: cfg.step,
-    autoplay: cfg.autoplay,
-    autoplayMs: cfg.autoplayMs,
-    labels: { dot: (i, n) => t('dot', { i: i + 1, n }) },
-    onChange: (index, source) => {
-      track(EVENT_BY_SOURCE[source], { product_id: products[index].id, position: index + 1 });
+  // What moved the carousel: the user action sets `source` just before Swiper reacts (same task for clicks and keys,
+  // until touchEnd for swipes); anything else is autoplay.
+  let source = null;
+  const mark = (name) => { source = name; setTimeout(() => { source = null; }, 0); };
+
+  const prevEl = root.querySelector('[data-sw-prev]');
+  const nextEl = root.querySelector('[data-sw-next]');
+  const dotsEl = root.querySelector('[data-sw-dots]');
+  // Registered before Swiper creates its own handlers, so they run first
+  prevEl.addEventListener('click', () => mark('prev'));
+  nextEl.addEventListener('click', () => mark('next'));
+  dotsEl.addEventListener('click', () => mark('dot'));
+  document.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') mark('keyboard'); });
+
+  const swiper = new window.Swiper(swiperEl, {
+    breakpoints: BREAKPOINTS,
+    slidesPerGroup: cfg.step === 'card' ? 1 : undefined,
+    slidesPerGroupAuto: cfg.step !== 'card',      // any other step = a whole page per move
+    rewind: true,                                 // after the last card the arrow goes back to the first
+    grabCursor: true,
+    watchOverflow: true,                          // everything fits = arrows and dashes hide (.swiper-*-lock)
+    keyboard: { enabled: true, onlyInViewport: true },
+    navigation: { prevEl, nextEl },
+    pagination: { el: dotsEl, clickable: true },
+    autoplay: cfg.autoplay ? { delay: cfg.autoplayMs || 5000, disableOnInteraction: false, pauseOnMouseEnter: true } : false,
+    a11y: {
+      prevSlideMessage: t('prev'),
+      nextSlideMessage: t('next'),
+      paginationBulletMessage: t('dot', { i: '{{index}}', n: products.length }),
+      slideLabelMessage: '{{index}} / {{slidesLength}}',
+      containerRoleDescriptionMessage: 'karuzela',
+      itemRoleDescriptionMessage: 'slajd'
+    },
+    on: {
+      touchStart: () => { source = 'swipe'; },
+      touchEnd: () => setTimeout(() => { source = null; }, 0),
+      slideChange: (s) => {
+        const name = source || (cfg.autoplay ? 'autoplay' : 'swipe');
+        track(EVENT_BY_SOURCE[name], { product_id: products[s.activeIndex].id, position: s.activeIndex + 1 });
+      }
     }
   });
 
-  // Click delegation – clicks on clones are forwarded by carousel.js
-  viewport.addEventListener('click', (e) => {
+  // Click delegation – the demo has no navigation (Swiper itself ignores clicks that end a drag)
+  swiperEl.addEventListener('click', (e) => {
     const card = e.target.closest('.w-card');
     if (!card || !e.target.closest('[data-slot="link"]')) return;
     e.preventDefault(); // demo: no navigation
@@ -171,7 +212,7 @@
 
   // widget_view – once, when at least 50% of the widget is visible
   tracker.observeOnce(root, () => {
-    const index = carousel.index;
+    const index = swiper.activeIndex;
     track('widget_view', {
       product_id: products[index].id,
       position: index + 1,

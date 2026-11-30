@@ -1,5 +1,5 @@
 /* =====================================================================
-   widgets/similar/widget.css – heading, overlay arrows, product card
+   widgets/similar/widget.css – heading, Swiper layout, overlay arrows, product card
    Theme variables only. Scoped to .w-similar (overrides of core/base.css).
    ===================================================================== */
 
@@ -9,33 +9,115 @@
   font-weight: 700;
   text-align: left;
 }
-.w-similar .w-title::after { display: none; }
-.w-similar .w-subtitle { margin-top: calc(-1 * var(--space-2)); text-align: left; }
 
-/* ---------- Arrows: round buttons overlaid on the carousel edges ---------- */
-.w-similar .w-carousel__arrow {
+.w-similar .w-title::after {
+  display: none;
+}
+
+.w-similar .w-subtitle {
+  margin-top: calc(-1 * var(--space-2));
+  text-align: left;
+}
+
+/* ---------- Swiper: layout, arrows overlaid on the edges, mobile dashes ---------- */
+.w-similar .w-sw {
+  position: relative;
+}
+
+/* Room for the card hover lift and shadow inside Swiper's clipping box */
+.w-similar .swiper {
+  padding: var(--space-2) var(--space-1) var(--space-3);
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-1)) calc(-1 * var(--space-3));
+}
+
+.w-similar .swiper-slide {
+  display: flex;
+  height: auto;
+}
+
+/* equal card heights */
+.w-similar .swiper-slide > .w-card {
+  flex: 1;
+  min-width: 0;
+}
+
+.w-similar .w-sw__arrow {
   position: absolute;
   top: 50%;
   z-index: 3;
+  display: grid;
+  place-items: center;
+  width: var(--arrow-size, 40px);
+  height: var(--arrow-size, 40px);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
   background: var(--color-accent);
   color: var(--color-accent-contrast);
-  border: 0;
   box-shadow: var(--arrow-overlay-shadow);
+  cursor: pointer;
   transform: translateY(-50%);
-  transition: transform var(--transition-fast);
+  transition: transform var(--transition-fast), opacity var(--transition-fast);
 }
-.w-similar .w-carousel__arrow svg { width: 20px; height: 20px; }
-.w-similar .w-carousel__arrow--prev { left: calc(var(--arrow-size) / -2); }
-.w-similar .w-carousel__arrow--next { right: calc(var(--arrow-size) / -2); }
-.w-similar .w-carousel__arrow:hover {
-  color: var(--color-accent-contrast);
+
+.w-similar .w-sw__arrow svg {
+  width: 20px;
+  height: 20px;
+}
+
+.w-similar .w-sw__arrow--prev {
+  left: calc(var(--arrow-size, 40px) / -2);
+}
+
+.w-similar .w-sw__arrow--next {
+  right: calc(var(--arrow-size, 40px) / -2);
+}
+
+.w-similar .w-sw__arrow:hover {
   transform: translateY(-50%) scale(1.08);
 }
 
+.w-similar .w-sw__arrow:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.w-similar .w-sw__arrow.swiper-button-lock {
+  display: none;
+}
+
+/* all cards fit */
+
+/* Dashes under the carousel – mobile only (arrows are hidden there) */
+.w-similar .w-dots {
+  --swiper-pagination-bullet-width: 24px;
+  --swiper-pagination-bullet-height: 3px;
+  --swiper-pagination-bullet-border-radius: 0;
+  --swiper-pagination-bullet-horizontal-gap: 3px;
+  --swiper-pagination-bullet-inactive-color: var(--color-text);
+  --swiper-pagination-bullet-inactive-opacity: .25;
+  --swiper-pagination-color: var(--color-text);
+  position: static;
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-3);
+}
+
+.w-similar .w-dots.swiper-pagination-lock {
+  display: none;
+}
+
 @media (min-width: 640px) {
-  /* arrows are absolutely positioned, so the viewport takes the full width */
-  .w-similar .w-carousel { grid-template-columns: minmax(0, 1fr); }
-  .w-similar .w-dots { display: none; }
+  .w-similar .w-dots {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  /* touch screens: arrows would cover the cards */
+  .w-similar .w-sw__arrow {
+    display: none;
+  }
 }
 
 /* ---------- Card ---------- */
@@ -64,6 +146,7 @@
   overflow: hidden;
   background: var(--color-bg);
 }
+
 .w-similar .w-card__img {
   width: 100%;
   height: 100%;
@@ -71,7 +154,10 @@
   mix-blend-mode: multiply;
   transition: transform 300ms ease;
 }
-.w-similar .w-card__media.is-broken .w-card__img { visibility: hidden; }
+
+.w-similar .w-card__media.is-broken .w-card__img {
+  visibility: hidden;
+}
 
 /* Ribbons: top-left, stacked, slanted right edge */
 .w-similar .w-card__ribbons {
@@ -84,7 +170,11 @@
   align-items: flex-start;
   gap: var(--space-1);
 }
-.w-similar .w-card__ribbons[hidden] { display: none; }
+
+.w-similar .w-card__ribbons[hidden] {
+  display: none;
+}
+
 .w-similar .w-card__ribbon {
   padding: 2px calc(var(--space-2) + 8px) 2px var(--space-2);
   font-size: var(--font-size-sm);
@@ -96,14 +186,17 @@
   background: var(--color-text);
   color: var(--color-bg);
 }
+
 .w-similar .w-card__ribbon--new {
   background: var(--color-badge-new-bg);
   color: var(--color-badge-new-text);
 }
+
 .w-similar .w-card__ribbon--sale {
   background: var(--color-badge-sale-bg);
   color: var(--color-badge-sale-text);
 }
+
 .w-similar .w-card__ribbon--bestseller {
   background: var(--color-badge-best-bg);
   color: var(--color-badge-best-text);
@@ -126,7 +219,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.w-similar .w-card__category[hidden] { display: none; }
+
+.w-similar .w-card__category[hidden] {
+  display: none;
+}
 
 /* Name: bold, max 2 lines */
 .w-similar .w-card__name {
@@ -151,7 +247,10 @@
   font-weight: var(--font-weight-price);
   white-space: nowrap;
 }
-.w-similar .w-card__price.is-sale { color: var(--color-price-sale); }
+
+.w-similar .w-card__price.is-sale {
+  color: var(--color-price-sale);
+}
 
 .w-similar .w-card__rows {
   margin: 0;
@@ -159,6 +258,7 @@
   font-size: var(--font-size-sm);
   line-height: 1.4;
 }
+
 /* Label + value on one line; on narrow cards the value (with %) wraps under it, never cut off */
 .w-similar .w-card__row {
   display: flex;
@@ -166,16 +266,33 @@
   justify-content: space-between;
   column-gap: var(--space-2);
 }
-.w-similar .w-card__row[hidden] { display: none; }
-.w-similar .w-card__row dt { white-space: nowrap; }
+
+.w-similar .w-card__row[hidden] {
+  display: none;
+}
+
+.w-similar .w-card__row dt {
+  white-space: nowrap;
+}
+
 .w-similar .w-card__row dd {
   margin: 0 0 0 auto;
   text-align: right;
   white-space: nowrap;
 }
-.w-similar .w-card__row-value s { color: var(--color-price-old); }
-.w-similar .w-card__row-pct { margin-left: var(--space-1); color: var(--color-price-sale); }
-.w-similar .w-card__row-pct[hidden] { display: none; }
+
+.w-similar .w-card__row-value s {
+  color: var(--color-price-old);
+}
+
+.w-similar .w-card__row-pct {
+  margin-left: var(--space-1);
+  color: var(--color-price-sale);
+}
+
+.w-similar .w-card__row-pct[hidden] {
+  display: none;
+}
 
 /* Hover only on devices with a fine pointer */
 @media (hover: hover) and (pointer: fine) {
@@ -183,14 +300,25 @@
     transform: translateY(var(--card-hover-lift));
     box-shadow: var(--shadow-card-hover);
   }
-  .w-similar .w-card:hover .w-card__img { transform: scale(var(--image-hover-scale)); }
-  .w-similar .w-card:hover .w-card__name { text-decoration: underline; text-underline-offset: 3px; }
+
+  .w-similar .w-card:hover .w-card__img {
+    transform: scale(var(--image-hover-scale));
+  }
+
+  .w-similar .w-card:hover .w-card__name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 
-.w-similar .w-card__link:focus-visible { outline-offset: -2px; }
+.w-similar .w-card__link:focus-visible {
+  outline-offset: -2px;
+}
 
 /* Reduced motion – no lift or zoom */
 @media (prefers-reduced-motion: reduce) {
   .w-similar .w-card:hover,
-  .w-similar .w-card:hover .w-card__img { transform: none !important; }
+  .w-similar .w-card:hover .w-card__img {
+    transform: none !important;
+  }
 }
