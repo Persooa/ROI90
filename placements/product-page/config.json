@@ -5,6 +5,7 @@
     {
       "vertical": "home",
       "widget": "similar",
+      "slot": "bottom",
       "frameLabel": "Scenariusz ROI · Podobne produkty na karcie produktu",
       "pageTitle": "Podobne produkty – karta produktu | Demo ROI",
       "pageDescription": "Demo ramki rekomendacyjnej „Podobne produkty” na karcie produktu – wersja desktop i mobile.",

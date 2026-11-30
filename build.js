@@ -54,10 +54,10 @@ function scriptJson(value) {
 function fill(template, vars, where, opts = {}) {
   // A placeholder inside an HTML comment would break the page
   for (const c of template.match(/<!--[\s\S]*?-->/g) || []) {
-    if (/\{\{\w+\}\}/.test(c)) throw new Error(`placeholder {{…}} w komentarzu HTML w ${where} (placeholder inside HTML comment)`);
+    if (/\{\{[\w:]+\}\}/.test(c)) throw new Error(`placeholder {{…}} w komentarzu HTML w ${where} (placeholder inside HTML comment)`);
   }
   const used = new Set();
-  const result = template.replace(/\{\{(\w+)\}\}/g, (match, key) => {
+  const result = template.replace(/\{\{([\w:]+)\}\}/g, (match, key) => {
     used.add(key);
     if (Object.prototype.hasOwnProperty.call(vars, key)) return vars[key];
     console.warn(`  ! brak wartości dla {{${key}}} w ${where} (missing value)`);
@@ -73,12 +73,16 @@ function fill(template, vars, where, opts = {}) {
 function copyDir(src, dest) {
   if (!fs.existsSync(src)) return 0;
   let count = 0;
-  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+  for (const entry of fs.readdirSync(src, {withFileTypes: true})) {
     if (entry.name.startsWith('.')) continue; // skip dotfiles such as .gitkeep
     const from = path.join(src, entry.name);
     const to = path.join(dest, entry.name);
     if (entry.isDirectory()) count += copyDir(from, to);
-    else { fs.mkdirSync(dest, { recursive: true }); fs.copyFileSync(from, to); count++; }
+    else {
+      fs.mkdirSync(dest, {recursive: true});
+      fs.copyFileSync(from, to);
+      count++;
+    }
   }
   return count;
 }
@@ -88,7 +92,12 @@ function copyDir(src, dest) {
 const SITE_ASSETS = ['index.css', 'logo.svg', 'preview.css', 'preview.js'];
 
 // Readable vertical names for the index page; unknown verticals fall back to their slug
-const VERTICAL_LABELS = { home: 'Home', fashion: 'Fashion', beauty: 'Beauty', electronics: 'Elektronika' };
+const VERTICAL_LABELS = {
+  home: 'Home',
+  fashion: 'Fashion',
+  beauty: 'Beauty',
+  electronics: 'Elektronika'
+};
 
 // "Home · Karta produktu": vertical name + placement label (config.json "label", else its slug)
 function describeBuild(r) {
@@ -120,7 +129,13 @@ function renderIndex(results) {
 // dist/index.html = the preview (template core/preview.html): opens list.html first and follows links from there;
 // it gets the page list as JSON (titles, and the theme switcher moves between verticals)
 function renderPreview(results) {
-  const pages = results.map((r) => ({ file: r.file, title: r.title, vertical: r.vertical, placement: r.placement, widget: r.widget }));
+  const pages = results.map((r) => ({
+    file: r.file,
+    title: r.title,
+    vertical: r.vertical,
+    placement: r.placement,
+    widget: r.widget
+  }));
   renderTemplate('preview.html', 'pagesJson', scriptJson(pages), 'index.html');
 }
 
@@ -134,6 +149,7 @@ function copySiteAssets() {
 
 // --- Product data -----------------------------------------------------
 const catalogCache = new Map();
+
 function loadCatalog(vertical) {
   if (!catalogCache.has(vertical)) {
     const data = readJson(p('data', vertical, 'products.json'));
@@ -204,12 +220,15 @@ function resolveAnchors(catalog, settings) {
   for (const entry of Array.isArray(settings.cartItems) ? settings.cartItems : []) {
     const id = entry && typeof entry === 'object' ? entry.id : entry;
     const item = find(id);
-    if (!item) { console.warn(`  ! produkt koszyka ${id} nie istnieje (cart item missing)`); continue; }
+    if (!item) {
+      console.warn(`  ! produkt koszyka ${id} nie istnieje (cart item missing)`);
+      continue;
+    }
     const qty = Math.max(1, Math.floor(num(entry && entry.qty) || 1));
-    cart.push({ item, qty });
+    cart.push({item, qty});
   }
 
-  return { anchor, cart, anchors: [anchor, ...cart.map((c) => c.item)].filter(Boolean) };
+  return {anchor, cart, anchors: [anchor, ...cart.map((c) => c.item)].filter(Boolean)};
 }
 
 const categoryOf = (x) => x.categoryL2 || x.categoryL1;
@@ -220,7 +239,7 @@ const categoryOf = (x) => x.categoryL2 || x.categoryL1;
  *          "complementary"     – a category (categoryL2 || categoryL1) no anchor has,
  *                                taking one product per category in turn.
  */
-function pickProducts(catalog, { pick, count, anchors = [], related = 'similar' }) {
+function pickProducts(catalog, {pick, count, anchors = [], related = 'similar'}) {
   const byId = new Map(catalog.map((x) => [String(x.id), x]));
   const out = [];
   for (const id of Array.isArray(pick) ? pick : []) {
@@ -247,7 +266,9 @@ function pickProducts(catalog, { pick, count, anchors = [], related = 'similar' 
       const queues = [...groups.values()];
       const longest = Math.max(0, ...queues.map((q) => q.length));
       for (let i = 0; i < longest && out.length < count; i++) {
-        queues.forEach((q) => { if (q[i]) add(q[i]); });
+        queues.forEach((q) => {
+          if (q[i]) add(q[i]);
+        });
       }
     } else {
       const l1 = new Set(anchors.map((a) => a.categoryL1));
@@ -287,7 +308,7 @@ function anchorVars(a) {
  * Always embedded; without cartItems the basket is empty.
  */
 function cartData(cart, settings) {
-  const items = cart.map(({ item, qty }) => ({ ...normalizeProduct(item), qty }));
+  const items = cart.map(({item, qty}) => ({...normalizeProduct(item), qty}));
   const threshold = num(settings.freeShippingThreshold);
   return {
     items,
@@ -311,22 +332,46 @@ function mockVars(mockTpl, vars) {
   return Object.fromEntries(Object.entries(vars).filter(([key]) => mockTpl.includes(`{{${key}}}`)));
 }
 
+// --- Slots ------------------------------------------------------------
+// A mock marks the places where a widget can go with {{slot:<name>}} (e.g. {{slot:top}}, {{slot:cta}}).
+// A build picks one with `slot` in the placement's config.json (required when the mock has slots). The chosen slot gets the widget wrapped
+// in the ROI frame (.roi-frame + label); every other slot renders nothing. Mocks without slots keep
+// using {{frameLabel}} + {{widget}} directly.
+const slotNames = (tpl) => [...new Set([...tpl.matchAll(/\{\{slot:(\w+)\}\}/g)].map((m) => m[1]))];
+
+const frameHtml = (label, widgetHtml) =>
+  `<div class="roi-frame">\n  <span class="roi-frame__label">${label}</span>\n  ${widgetHtml}\n</div>`;
+
+function slotVars(slots, chosen, label, widgetHtml, where) {
+  if (!chosen) throw new Error(`mock ma sloty (${slots.join(', ')}) – dodaj "slot" do wpisu w config.json (slot missing)`);
+  if (!slots.includes(chosen)) throw new Error(`${where} nie ma slotu "${chosen}" – dostępne: ${slots.join(', ')} (unknown slot)`);
+  return Object.fromEntries(slots.map((name) => [`slot:${name}`, name === chosen ? frameHtml(label, widgetHtml) : '']));
+}
+
 // --- Single build -----------------------------------------------------
 function buildOne(placementCfg, entry) {
   const placement = placementCfg.placement;
-  const { vertical, widget } = entry;
+  const {vertical, widget} = entry;
   const widgetDir = p('widgets', widget);
   if (!fs.existsSync(path.join(widgetDir, 'widget.html'))) throw new Error(`brak widgets/${widget}/widget.html`);
 
   const defaults = readJson(path.join(widgetDir, 'widget.json')) || {};
-  const settings = { ...defaults, ...entry, texts: { ...(defaults.texts || {}), ...(entry.texts || {}) } };
+  const settings = {
+    ...defaults, ...entry,
+    texts: {...(defaults.texts || {}), ...(entry.texts || {})}
+  };
   const count = settings.count || 8;
 
   const catalog = loadCatalog(vertical);
   // raw catalog items: anchor ("current" product of the page) + basket contents
-  const { anchor, cart, anchors } = resolveAnchors(catalog, settings);
+  const {anchor, cart, anchors} = resolveAnchors(catalog, settings);
 
-  const products = pickProducts(catalog, { pick: settings.pick, count, anchors, related: settings.related })
+  const products = pickProducts(catalog, {
+    pick: settings.pick,
+    count,
+    anchors,
+    related: settings.related
+  })
     .map(normalizeProduct);
   if (!products.length) console.warn(`  ! brak produktów dla ${vertical} (no products)`);
 
@@ -341,15 +386,17 @@ function buildOne(placementCfg, entry) {
     labelPrev: escapeHtml(texts.prev),
     labelNext: escapeHtml(texts.next),
     labelDots: escapeHtml(texts.dots)
-  }, `widgets/${widget}/widget.html`, { ignoreUnused: !!settings.ignoreUnusedVars }); // e.g. bars use no carousel labels
+  }, `widgets/${widget}/widget.html`, {ignoreUnused: !!settings.ignoreUnusedVars}); // e.g. bars use no carousel labels
 
   // 2) Placement mock; anchor* / cart* values only for placeholders the mock actually uses
   const mockTpl = read(p('placements', placement, 'mock.html'));
   const cartInit = cartData(cart, settings);
+  const slots = slotNames(mockTpl);
   const mockHtml = fill(mockTpl, {
-    frameLabel: escapeHtml(settings.frameLabel || ''),
-    widget: widgetHtml,
-    ...mockVars(mockTpl, { ...anchorVars(anchor && normalizeProduct(anchor)), ...cartVars(cartInit) })
+    ...(slots.length
+      ? slotVars(slots, settings.slot, escapeHtml(settings.frameLabel || ''), widgetHtml, `placements/${placement}/mock.html`)
+      : {frameLabel: escapeHtml(settings.frameLabel || ''), widget: widgetHtml}),
+    ...mockVars(mockTpl, {...anchorVars(anchor && normalizeProduct(anchor)), ...cartVars(cartInit)})
   }, `placements/${placement}/mock.html`);
 
   // 3) CSS: theme → core/base → core/presentation → widget
@@ -373,7 +420,11 @@ function buildOne(placementCfg, entry) {
   // 5) OG: first product image
   const first = products[0] || {};
   const baseUrl = (settings.baseUrl || placementCfg.baseUrl || '').replace(/\/$/, '');
-  const outName = `${placement}__${widget}.html`;
+  // The same widget twice in one placement and vertical (different slots) gets the slot in the file name:
+  // product-page__promo-timer--price.html. Otherwise the name stays {placement}__{widget}.html.
+  const sameWidget = placementCfg.builds.filter((b) => b.vertical === vertical && b.widget === widget).length;
+  const slotSuffix = slots.length && sameWidget > 1 ? `--${settings.slot}` : '';
+  const outName = `${placement}__${widget}${slotSuffix}.html`;
   let ogImage = first.image || '';
   if (ogImage && !isAbsoluteUrl(ogImage) && baseUrl) ogImage = `${baseUrl}/${vertical}/${ogImage}`;
 
@@ -405,18 +456,27 @@ function buildOne(placementCfg, entry) {
   }, 'core/page-shell.html');
 
   const outDir = path.join(DIST, vertical);
-  fs.mkdirSync(outDir, { recursive: true });
+  fs.mkdirSync(outDir, {recursive: true});
   fs.writeFileSync(path.join(outDir, outName), html);
 
-  return { vertical, placement, placementLabel: placementCfg.label, widget, file: `${vertical}/${outName}`, title: settings.pageTitle || settings.title, products: products.length, kb: Math.round(Buffer.byteLength(html) / 1024) };
+  return {
+    vertical,
+    placement,
+    placementLabel: placementCfg.label,
+    widget,
+    file: `${vertical}/${outName}`,
+    title: settings.pageTitle || settings.title,
+    products: products.length,
+    kb: Math.round(Buffer.byteLength(html) / 1024)
+  };
 }
 
 // --- Full build -------------------------------------------------------
 function build() {
   const t0 = Date.now();
   catalogCache.clear();
-  fs.rmSync(DIST, { recursive: true, force: true });
-  fs.mkdirSync(DIST, { recursive: true });
+  fs.rmSync(DIST, {recursive: true, force: true});
+  fs.mkdirSync(DIST, {recursive: true});
 
   const results = [];
   const verticals = new Set();
@@ -424,7 +484,9 @@ function build() {
   for (const dir of fs.readdirSync(p('placements')).sort()) {
     const cfgFile = p('placements', dir, 'config.json');
     let cfg;
-    try { cfg = readJson(cfgFile); } catch (e) {
+    try {
+      cfg = readJson(cfgFile);
+    } catch (e) {
       console.warn(`- placements/${dir}: niepoprawny JSON, pomijam (invalid JSON, skipped): ${e.message}`);
       continue;
     }
@@ -472,21 +534,43 @@ function build() {
 
 // --- Dev server -------------------------------------------------------
 const MIME = {
-  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.json': 'application/json; charset=utf-8', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
-  '.webp': 'image/webp', '.svg': 'image/svg+xml', '.gif': 'image/gif', '.avif': 'image/avif', '.ico': 'image/x-icon'
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.gif': 'image/gif',
+  '.avif': 'image/avif',
+  '.ico': 'image/x-icon'
 };
 
 function serve() {
   http.createServer((req, res) => {
     let urlPath;
-    try { urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { urlPath = '/'; }
+    try {
+      urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    } catch {
+      urlPath = '/';
+    }
     let file = path.normalize(path.join(DIST, urlPath));
-    if (!file.startsWith(DIST)) { res.writeHead(403); return res.end('403'); } // path traversal guard
+    if (!file.startsWith(DIST)) {
+      res.writeHead(403);
+      return res.end('403');
+    } // path traversal guard
     if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
     fs.readFile(file, (err, buf) => {
-      if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('404 – nie znaleziono (not found)'); }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+      if (err) {
+        res.writeHead(404, {'Content-Type': 'text/plain; charset=utf-8'});
+        return res.end('404 – nie znaleziono (not found)');
+      }
+      res.writeHead(200, {
+        'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
+        'Cache-Control': 'no-store'
+      });
       res.end(buf);
     });
   }).listen(PORT, () => {
@@ -500,10 +584,21 @@ function watch() {
   let timer;
   const rebuild = (event, file) => {
     clearTimeout(timer);
-    timer = setTimeout(() => { console.log(`\n↻ zmiana (change): ${file || ''}`); try { build(); } catch (e) { console.error(e.message); } }, 150);
+    timer = setTimeout(() => {
+      console.log(`\n↻ zmiana (change): ${file || ''}`);
+      try {
+        build();
+      } catch (e) {
+        console.error(e.message);
+      }
+    }, 150);
   };
   for (const dir of ['core', 'themes', 'widgets', 'placements', 'data']) {
-    try { fs.watch(p(dir), { recursive: true }, rebuild); } catch (e) { console.warn(`! watch ${dir}: ${e.message}`); }
+    try {
+      fs.watch(p(dir), {recursive: true}, rebuild);
+    } catch (e) {
+      console.warn(`! watch ${dir}: ${e.message}`);
+    }
   }
   console.log('Obserwuję zmiany (watching)…');
 }
