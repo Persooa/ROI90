@@ -1,5 +1,5 @@
 /* =====================================================================
-   widgets/last-seen/widget.css – product card
+   widgets/last-seen/widget.css – product card, add-to-cart + stepper
    Theme variables only.
    ===================================================================== */
 
@@ -131,4 +131,128 @@
 /* Reduced motion – no lift or zoom */
 @media (prefers-reduced-motion: reduce) {
   .w-card:hover, .w-card:hover .w-card__img { transform: none !important; }
+}
+
+/* ---------- Basket controls below the link ---------- */
+.w-last-seen .w-card { display: flex; flex-direction: column; }
+.w-last-seen .w-card__link { flex: 1; height: auto; }
+
+/* Box under the price: aligned like the card text on mobile, full width from 640px */
+.w-last-seen .w-card__cart {
+  display: flex;
+  justify-content: var(--card-text-align);
+  margin: 0 var(--space-2) var(--space-2);
+}
+.w-last-seen .w-card__cart [hidden] { display: none; }
+
+/* "Dodaj do koszyka" – mobile: round icon button (cart with plus) */
+.w-last-seen .w-card__add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: var(--arrow-size);
+  height: var(--arrow-size);
+  padding: 0;
+  background: var(--color-cta-bg);
+  color: var(--color-cta-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  border: 0;
+  border-radius: var(--radius-button);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+.w-last-seen .w-card__add svg { width: 20px; height: 20px; flex: none; }
+.w-last-seen .w-card__add-check { display: none; }
+.w-last-seen .w-card__add-text {
+  /* visually hidden on mobile – the aria-label names the button */
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* "Dodano ✓" for 1.5 s after adding */
+.w-last-seen .w-card__add.is-added {
+  background: var(--color-success);
+  color: var(--color-success-contrast);
+  cursor: default;
+}
+.w-last-seen .w-card__add.is-added .w-card__add-icon { display: none; }
+.w-last-seen .w-card__add.is-added .w-card__add-check { display: block; }
+
+/* Stepper [ − 2 + ] – mobile: compact pill */
+.w-last-seen .w-card__stepper {
+  display: inline-flex;
+  align-items: center;
+  height: var(--arrow-size);
+  color: var(--color-text);
+  border: 1px solid var(--color-cta-bg);
+  border-radius: var(--radius-button);
+}
+.w-last-seen .w-card__step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 100%;
+  padding: 0;
+  background: none;
+  color: var(--color-text);
+  border: 0;
+  border-radius: inherit;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+.w-last-seen .w-card__step svg { width: 16px; height: 16px; }
+.w-last-seen .w-card__step:disabled { color: var(--color-border); cursor: not-allowed; }
+.w-last-seen .w-card__step-qty {
+  min-width: 20px;
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  text-align: center;
+}
+/* qty 1: "−" becomes a trash icon (removes from the basket) */
+.w-last-seen .w-card__step-trash { display: none; }
+.w-last-seen .w-card__stepper.is-single .w-card__step-minus { display: none; }
+.w-last-seen .w-card__stepper.is-single .w-card__step-trash { display: block; }
+
+@media (hover: hover) and (pointer: fine) {
+  .w-last-seen .w-card__add:not(.is-added):hover { background: var(--color-cta-hover-bg); }
+  .w-last-seen .w-card__step:not(:disabled):hover { background: var(--color-surface); }
+  .w-last-seen .w-card__stepper.is-single [data-slot="dec"]:hover { color: var(--color-price-sale); }
+}
+
+/* From 640px: full-width text button / stepper at the bottom of the card */
+@media (min-width: 640px) {
+  .w-last-seen .w-card__cart { display: block; }
+  .w-last-seen .w-card__add,
+  .w-last-seen .w-card__stepper {
+    display: flex;
+    width: 100%;
+    min-height: var(--arrow-size);
+    border-radius: var(--radius-cta);
+  }
+  .w-last-seen .w-card__add { height: auto; padding: 0 var(--space-3); }
+  .w-last-seen .w-card__add-text { position: static; width: auto; height: auto; clip: auto; }
+  /* the text already says "Dodano ✓" */
+  .w-last-seen .w-card__add.is-added .w-card__add-check { display: none; }
+  .w-last-seen .w-card__stepper { justify-content: space-between; }
+  .w-last-seen .w-card__step { width: 44px; }
+}
+
+/* Option "Dodaj do koszyka" off (Standard): products only, at every width */
+.w-last-seen.is-standard .w-card__cart { display: none; }
+
+/* Narrow cards (many cards per view): no icon, smaller text */
+.w-last-seen .w-card { container-type: inline-size; }
+@media (min-width: 640px) {
+  @container (max-width: 190px) {
+    .w-last-seen .w-card__add-icon { display: none; }
+    .w-last-seen .w-card__add { padding: 0 var(--space-2); font-size: var(--font-size-sm); }
+    .w-last-seen .w-card__step { width: 36px; }
+  }
 }
