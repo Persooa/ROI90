@@ -12,7 +12,7 @@
       "campaignId": "demo-bestseller",
       "count": 8,
       "pick": [
-        "NH10179", "NH10777", "NH10386", "NH10459", "NH10789", "NH10975", "NH10164", "NH10529"
+        "NH10179", "NH10278", "NH10777", "NH10869", "NH10386", "NH10459", "NH10789", "NH10975"
       ],
       "autoplay": false,
       "step": "card"

@@ -341,6 +341,9 @@
 /* Option "Dodaj do ulubionych" off (default): no wishlist heart */
 .w-bestseller:not(.has-wish) .w-card__wish { display: none; }
 
+/* Option "Badge/Emblemat" off (default): no badges */
+.w-bestseller:not(.has-badges) .w-card__ribbons { display: none; }
+
 /* Narrow cards (many cards per view): no icon, smaller text */
 .w-bestseller .w-card { container-type: inline-size; }
 @media (min-width: 640px) {
