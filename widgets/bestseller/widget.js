@@ -7,7 +7,7 @@
    Basket controls read and change the shared demo basket (ROI.cart); cart tracking
    (product.addToCart, product.removeFromCart, cart.status) is sent by core/cart.js.
    Demo options (ROI.options, the "Opcje" window): Standard (base, products only) plus the
-   switches "Dodaj do koszyka" and "Dodaj do ulubionych", both off at start.
+   switches "Dodaj do koszyka", "Dodaj do ulubionych" and "Badge/Emblemat", all off at start.
    The script sits at the end of <body>, so the DOM is already ready.
    ===================================================================== */
 (() => {
@@ -296,8 +296,8 @@
   });
 
   // --- Demo options: described here, shown by preview.html (nothing is shown on a standalone page) ---
-  // Standard (base) = products only. Both switches start off, so CSS hides the basket controls and
-  // the heart until onChange adds has-cart / has-wish.
+  // Standard (base) = products only. All switches start off, so CSS hides the basket controls,
+  // the heart and the badges until onChange adds has-cart / has-wish / has-badges.
   // The basket itself (ROI.cart) is not touched, so switching back shows the current quantities.
   if (options) {
     options.register({
@@ -306,11 +306,13 @@
       base: { label: 'Standard', rbh: 0 }, // placeholder values: set RBH per option
       fields: [
         { key: 'addToCart', type: 'switch', label: 'Dodaj do koszyka', rbh: 0, value: false },
-        { key: 'wishlist', type: 'switch', label: 'Dodaj do ulubionych', rbh: 0, value: false }
+        { key: 'wishlist', type: 'switch', label: 'Dodaj do ulubionych', rbh: 0, value: false },
+        { key: 'badges', type: 'switch', label: 'Badge/Emblemat', rbh: 0, value: false }
       ],
       onChange: (key, value) => {
         if (key === 'addToCart') root.classList.toggle('has-cart', value);
         if (key === 'wishlist') root.classList.toggle('has-wish', value);
+        if (key === 'badges') root.classList.toggle('has-badges', value);
       }
     });
   } else {
