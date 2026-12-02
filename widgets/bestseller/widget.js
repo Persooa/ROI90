@@ -1,26 +1,22 @@
 /* =====================================================================
-   widgets/bestseller/widget.js – "Bestsellery" (category tabs)
-   Data: window.ROI_PRODUCTS (normalized by build.js – the build entry's `pick`, already in
-   bestseller order), window.ROI_CONFIG. Ranking and tabs live here, not in the build:
-   - ranking: badge "bestseller" first, then reviewCount desc, then rating desc, then the
-     incoming order (stable sort). normalizeProduct() passes only `badges`, so in practice
-     it is: bestsellers first, in `pick` order.
-   - tabs: "Wszystkie" + texts.tabs [{ key: categoryL1, label, categories: [categoryL2…] }]
-     (normalized products carry only `category` = categoryL2), texts.perTab products each.
-   Switching a tab renders a fresh panel and a new Carousel, which starts on the first card
-   without reporting a carousel event.
-   Cards have no basket controls – a click anywhere on the card is a product click.
-   Requires core/tracker.js and core/carousel.js – the build inserts them earlier.
+   widgets/bestseller/widget.js – "Bestsellery"
+   Same frame as widgets/cart-reco (a copy – there's no shared card mechanism).
+   Data: window.ROI_PRODUCTS (normalized by build.js; shown in the order of the build
+   entry's `pick`, which is the bestseller ranking), window.ROI_CONFIG.
+   Requires core/tracker.js, core/carousel.js and core/cart.js – the build inserts them earlier.
+   Basket controls read and change the shared demo basket (ROI.cart); cart tracking
+   (product.addToCart, product.removeFromCart, cart.status) is sent by core/cart.js.
+   Demo options (ROI.options, the "Opcje" window): Standard (base, products only) plus the
+   switches "Dodaj do koszyka" and "Dodaj do ulubionych", both off at start.
    The script sits at the end of <body>, so the DOM is already ready.
    ===================================================================== */
 (() => {
   'use strict';
 
-  const { track, tracker, Carousel } = window.ROI;
+  const { track, tracker, Carousel, cart, options } = window.ROI;
   const cfg = window.ROI_CONFIG;
   const products = window.ROI_PRODUCTS;
   const texts = cfg.texts;
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   // --- Helpers ---
   // Text from widget.json with {variables} substituted
@@ -52,31 +48,44 @@
   const badgeKey = (raw) => String(raw).toLowerCase().replace(/[^a-z0-9]/g, '');
   const badgeText = (key) => t(`badge${key.charAt(0).toUpperCase()}${key.slice(1)}`);
 
-  // --- Ranking + tabs ---
-  const PER_TAB = Math.max(1, Number(texts.perTab) || 8);
-  const isBestseller = (p) => (p.badges || []).some((b) => badgeKey(b) === 'bestseller');
-  const score = (p, key) => Number(p[key]) || 0; // fields the data may not pass → 0, order kept
-  const ranked = [...products].sort((a, b) => isBestseller(b) - isBestseller(a)
-    || score(b, 'reviewCount') - score(a, 'reviewCount')
-    || score(b, 'rating') - score(a, 'rating'));
+  // Stands in for the correlationId a recommendation response would return – one per page view
+  const correlationId = window.crypto?.randomUUID?.()
+    ?? `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`;
 
-  const tabs = [
-    { key: 'all', label: t('tabAll'), items: ranked.slice(0, PER_TAB) },
-    ...(Array.isArray(texts.tabs) ? texts.tabs : []).map((tab) => {
-      const categories = new Set(tab.categories || [tab.key]);
-      return {
-        key: tab.key, // raw categoryL1 – sent as `tab` in the events
-        label: tab.label || tab.key,
-        items: ranked.filter((p) => categories.has(p.category)).slice(0, PER_TAB)
-      };
-    })
-  ].filter((tab) => tab.items.length);
+  const ADDED_MS = 1500; // how long "Dodano ✓" stays before the stepper
+  const flashing = new Map(); // productId -> timer of the "Dodano ✓" phase
+
+  /**
+   * Basket controls of one card (original or clone), from the basket state:
+   * qty 0 → "Dodaj do koszyka"; just added → "Dodano ✓"; otherwise the stepper [ − qty + ].
+   */
+  const fillCart = (card, p, qty, isFlash) => {
+    const slot = (name) => card.querySelector(`[data-slot="${name}"]`);
+    const add = slot('cartAdd');
+    const stepper = slot('stepper');
+    const showAdd = qty === 0 || isFlash;
+    const vars = { name: p.name, qty };
+
+    add.hidden = !showAdd;
+    add.classList.toggle('is-added', isFlash);
+    add.setAttribute('aria-label', t(isFlash ? 'cartAddedLabel' : 'cartAddLabel', vars));
+    if (isFlash) add.setAttribute('aria-disabled', 'true');
+    else add.removeAttribute('aria-disabled');
+    slot('cartAddText').textContent = t(isFlash ? 'cartAdded' : 'cartAdd');
+
+    stepper.hidden = showAdd;
+    stepper.classList.toggle('is-single', qty === 1);
+    stepper.setAttribute('aria-label', t('cartQty', vars));
+    slot('qty').textContent = qty;
+    slot('dec').setAttribute('aria-label', t(qty === 1 ? 'cartRemove' : 'cartDec', vars));
+    slot('inc').setAttribute('aria-label', t('cartInc', vars));
+    slot('inc').disabled = qty >= cart.max;
+  };
 
   // --- Card render ---
   const template = document.getElementById('w-product-card');
 
-  // index = position in the tab (0-based), total = number of cards in the tab
-  const renderCard = (p, index, total) => {
+  const renderCard = (p, index) => {
     const card = template.content.firstElementChild.cloneNode(true);
     const slot = (name) => card.querySelector(`[data-slot="${name}"]`);
     const media = slot('media');
@@ -144,11 +153,14 @@
       slot('rowLowest').hidden = false;
     }
 
+    slot('wish').setAttribute('aria-label', t('wishAdd', { name: p.name }));
+    fillCart(card, p, cart.qty(p.id), false);
+
     const item = document.createElement('div');
     item.className = 'w-carousel__item';
     item.setAttribute('role', 'group');
     item.setAttribute('aria-roledescription', 'slajd');
-    item.setAttribute('aria-label', `${index + 1} / ${total}`);
+    item.setAttribute('aria-label', `${index + 1} / ${products.length}`);
     item.append(card);
     return item;
   };
@@ -163,18 +175,13 @@
   });
   track('page_open', { page_url: window.location.href.split('#')[0] });
 
-  if (!tabs.length) {
+  if (!products.length) {
     root.hidden = true; // no data = no frame
     return;
   }
 
-  const tabsEl = root.querySelector('[data-tabs]');
-  const panelsEl = root.querySelector('[data-panels]');
-  const panelTemplate = root.querySelector('[data-panel-template]');
-  const panelId = `${root.id}-panel`;
-  const tabId = (i) => `${root.id}-tab-${i}`;
-  tabsEl.setAttribute('aria-label', t('tabsLabel'));
-  tabsEl.hidden = tabs.length < 2;
+  const viewport = root.querySelector('[data-carousel-viewport]');
+  viewport.append(...products.map(renderCard));
 
   const EVENT_BY_SOURCE = {
     next: 'carousel_next',
@@ -184,124 +191,139 @@
     autoplay: 'carousel_autoplay'
   };
 
-  const buttons = tabs.map((tab, i) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'w-tab';
-    btn.id = tabId(i);
-    btn.textContent = tab.label;
-    btn.setAttribute('role', 'tab');
-    btn.setAttribute('aria-controls', panelId);
-    btn.setAttribute('aria-selected', String(i === 0));
-    btn.tabIndex = i === 0 ? 0 : -1;
-    tabsEl.append(btn);
-    return btn;
+  const carousel = Carousel(root.querySelector('[data-carousel]'), {
+    step: cfg.step,
+    autoplay: cfg.autoplay,
+    autoplayMs: cfg.autoplayMs,
+    labels: { dot: (i, n) => t('dot', { i: i + 1, n }) },
+    onChange: (index, source) => {
+      track(EVENT_BY_SOURCE[source], { product_id: products[index].id, position: index + 1 });
+    }
   });
 
-  /**
-   * Panel of tab `i`: a fresh clone of the panel template with its cards and a new Carousel
-   * (it starts on the first card and reports nothing). The old panel is removed with its
-   * carousel; its callbacks are ignored from then on (`current` check).
-   */
-  let active = 0;
-  let current = null; // { tab, carousel }
-  const renderPanel = (i) => {
-    const tab = tabs[i];
-    const panel = panelTemplate.content.firstElementChild.cloneNode(true);
-    panel.id = panelId;
-    panel.dataset.tab = tab.key;
-    panel.setAttribute('aria-labelledby', tabId(i));
-    const viewport = panel.querySelector('[data-carousel-viewport]');
-    viewport.setAttribute('aria-label', t('carouselLabel', { tab: tab.label }));
-    viewport.append(...tab.items.map((p, index) => renderCard(p, index, tab.items.length)));
-    panelsEl.replaceChildren(panel);
-
-    const view = { tab, carousel: null };
-    view.carousel = Carousel(panel.querySelector('[data-carousel]'), {
-      step: cfg.step,
-      autoplay: cfg.autoplay,
-      autoplayMs: cfg.autoplayMs,
-      labels: { dot: (n, total) => t('dot', { i: n + 1, n: total }) },
-      onChange: (index, source) => {
-        if (current !== view) return; // a removed panel
-        track(EVENT_BY_SOURCE[source], { product_id: tab.items[index].id, position: index + 1, tab: tab.key });
-      }
-    });
-    current = view;
-  };
-
-  // --- Tabs ---
-  // Keep the active tab visible in the horizontally scrolled list (mobile)
-  const revealTab = (btn) => {
-    const b = btn.getBoundingClientRect();
-    const c = tabsEl.getBoundingClientRect();
-    const behavior = reducedMotion.matches ? 'auto' : 'smooth';
-    if (b.left < c.left) tabsEl.scrollBy({ left: b.left - c.left - 8, behavior });
-    else if (b.right > c.right) tabsEl.scrollBy({ left: b.right - c.right + 8, behavior });
-  };
-
-  const selectTab = (i, focus) => {
-    if (focus) buttons[i].focus();
-    revealTab(buttons[i]);
-    if (i === active) return;
-    buttons.forEach((btn, j) => {
-      btn.setAttribute('aria-selected', String(j === i));
-      btn.tabIndex = j === i ? 0 : -1;
-    });
-    active = i;
-    renderPanel(i);
-    track('bestseller.tabChange', { tab: tabs[i].key, campaignId: cfg.campaignId });
-  };
-
-  tabsEl.addEventListener('click', (e) => {
-    const btn = e.target.closest('[role="tab"]');
-    if (btn) selectTab(buttons.indexOf(btn), false);
-  });
-
-  // Keyboard: ←/→ (wrapping), Home/End; automatic activation
-  tabsEl.addEventListener('keydown', (e) => {
-    const last = buttons.length - 1;
-    const target = {
-      ArrowRight: active === last ? 0 : active + 1,
-      ArrowLeft: active === 0 ? last : active - 1,
-      Home: 0,
-      End: last
-    }[e.key];
-    if (target == null) return;
-    e.preventDefault();
-    selectTab(target, true);
-  });
-
-  renderPanel(0);
-
-  // --- Product click ---
+  // --- Basket controls ---
   const byId = new Map(products.map((p) => [p.id, p]));
 
-  // Click delegation on the panel container (survives panel swaps); clone clicks are
-  // forwarded by carousel.js
-  panelsEl.addEventListener('click', (e) => {
-    const link = e.target.closest('[data-slot="link"]');
-    if (!link) return;
-    e.preventDefault(); // demo: no navigation
-    const card = link.closest('.w-card');
-    const id = card.dataset.productId;
-    toast(t('productToast'));
-    track('product_click', {
-      product_id: id,
-      position: Number(card.dataset.position),
-      tab: current.tab.key,
-      product_url: byId.get(id).url
-    });
+  /**
+   * Sync the original card and its clones with the basket (like wishlist in last-seen).
+   * If the focused control disappears or gets disabled, focus moves to its counterpart.
+   */
+  const syncCard = (id) => {
+    const p = byId.get(id);
+    if (!p) return; // not in this widget
+    const qty = cart.qty(id);
+    if (!qty && flashing.has(id)) { // removed during "Dodano ✓"
+      clearTimeout(flashing.get(id));
+      flashing.delete(id);
+    }
+    const active = document.activeElement;
+    const cards = viewport.querySelectorAll(`.w-card[data-product-id="${CSS.escape(id)}"]`);
+    cards.forEach((card) => fillCart(card, p, qty, flashing.has(id)));
+
+    const card = active && active.closest && active.closest('.w-card');
+    if (!card || card.dataset.productId !== id || !viewport.contains(card)) return;
+    if (!active.closest('[hidden]') && !active.disabled) return;
+    const target = !qty ? 'cartAdd' : active.dataset.slot === 'inc' && qty >= cart.max ? 'dec' : 'inc';
+    card.querySelector(`[data-slot="${target}"]`).focus();
+  };
+
+  // Every basket change – from this widget or from the basket itself – updates the cards
+  cart.subscribe(({ change }) => {
+    syncCard(change.productId);
+    if (change.source !== 'recommendation') return; // the basket announces its own changes
+    const vars = { name: cart.product(change.productId).name, qty: change.qtyAfter };
+    if (change.type === 'add') toast(t('cartToast', vars));
+    else if (change.qtyAfter) toast(t('cartQtyToast', vars));
+    else toast(t('cartRemovedToast', vars));
   });
+
+  // Click delegation – clicks on clones are forwarded by carousel.js
+  const wishlist = new Set();
+  viewport.addEventListener('click', (e) => {
+    const card = e.target.closest('.w-card');
+    if (!card) return;
+    const id = card.dataset.productId;
+    const position = Number(card.dataset.position);
+    const p = products[position - 1];
+
+    if (e.target.closest('[data-slot="wish"]')) {
+      e.preventDefault();
+      const on = !wishlist.has(id);
+      if (on) wishlist.add(id);
+      else wishlist.delete(id);
+      // sync the original and its clones
+      viewport.querySelectorAll(`.w-card[data-product-id="${CSS.escape(id)}"] [data-slot="wish"]`).forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(on));
+        btn.setAttribute('aria-label', t(on ? 'wishRemove' : 'wishAdd', { name: p.name }));
+      });
+      toast(t(on ? 'wishAdded' : 'wishRemoved'));
+      track('wishlist_click', { product_id: id, position, state: on ? 'added' : 'removed' });
+      return;
+    }
+
+    // extra product.addToCart fields for adds from the recommendation frame
+    const meta = {
+      source: 'recommendation',
+      track: { source: 'recommendation', campaignId: cfg.campaignId, correlationId, position }
+    };
+
+    if (e.target.closest('[data-slot="cartAdd"]')) {
+      if (cart.qty(id) || flashing.has(id)) return; // "Dodano ✓" phase
+      flashing.set(id, setTimeout(() => {
+        flashing.delete(id);
+        syncCard(id);
+      }, ADDED_MS));
+      if (!cart.add(p, meta)) {
+        clearTimeout(flashing.get(id));
+        flashing.delete(id);
+      }
+      return;
+    }
+
+    const step = e.target.closest('[data-slot="inc"], [data-slot="dec"]');
+    if (step) {
+      if (step.disabled) return;
+      const delta = step.dataset.slot === 'inc' ? 1 : -1;
+      cart.setQty(id, cart.qty(id) + delta, meta);
+      return;
+    }
+
+    if (e.target.closest('[data-slot="link"]')) {
+      e.preventDefault(); // demo: no navigation
+      toast(t('productToast'));
+      track('product_click', { product_id: id, position, product_url: p.url });
+    }
+  });
+
+  // --- Demo options: described here, shown by preview.html (nothing is shown on a standalone page) ---
+  // Standard (base) = products only. Both switches start off, so CSS hides the basket controls and
+  // the heart until onChange adds has-cart / has-wish.
+  // The basket itself (ROI.cart) is not touched, so switching back shows the current quantities.
+  if (options) {
+    options.register({
+      id: 'bestseller',
+      title: 'Bestsellery',
+      base: { label: 'Standard', rbh: 0 }, // placeholder values: set RBH per option
+      fields: [
+        { key: 'addToCart', type: 'switch', label: 'Dodaj do koszyka', rbh: 0, value: false },
+        { key: 'wishlist', type: 'switch', label: 'Dodaj do ulubionych', rbh: 0, value: false }
+      ],
+      onChange: (key, value) => {
+        if (key === 'addToCart') root.classList.toggle('has-cart', value);
+        if (key === 'wishlist') root.classList.toggle('has-wish', value);
+      }
+    });
+  } else {
+    console.warn('[bestseller] ROI.options is missing: the "Opcje" window needs core/preview-bridge.js in the build');
+  }
 
   // widget_view – once, when at least 50% of the widget is visible
   tracker.observeOnce(root, () => {
-    const index = current.carousel.index;
+    const index = carousel.index;
     track('widget_view', {
-      product_id: current.tab.items[index].id,
+      product_id: products[index].id,
       position: index + 1,
-      items: current.tab.items.length,
-      tab: current.tab.key
+      items: products.length
     });
   });
 })();

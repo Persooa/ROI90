@@ -312,6 +312,40 @@
   .w-cart-reco .w-card__step { width: 44px; }
 }
 
+/* Wishlist heart top-right, outside the link; option "Dodaj do ulubionych" */
+.w-cart-reco .w-card__wish {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  cursor: pointer;
+  transition: color var(--transition-fast), transform var(--transition-fast);
+}
+.w-cart-reco .w-card__wish svg { width: 18px; height: 18px; }
+.w-cart-reco .w-card__wish svg path { fill: transparent; stroke: currentColor; stroke-width: 1.8; transition: fill var(--transition-fast); }
+.w-cart-reco .w-card__wish[aria-pressed="true"] { color: var(--color-wish); }
+.w-cart-reco .w-card__wish[aria-pressed="true"] svg path { fill: currentColor; }
+.w-cart-reco .w-card__wish:focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .w-cart-reco .w-card__wish:hover { transform: scale(1.08); color: var(--color-wish); }
+}
+
+/* Option "Dodaj do koszyka" off (default, Standard): products only, at every width */
+.w-cart-reco:not(.has-cart) .w-card__cart { display: none; }
+
+/* Option "Dodaj do ulubionych" off (default): no wishlist heart */
+.w-cart-reco:not(.has-wish) .w-card__wish { display: none; }
+
 /* Narrow cards (e.g. 4 per view next to the summary at 1024–1279px): no icon, smaller text */
 .w-cart-reco .w-card { container-type: inline-size; }
 @media (min-width: 640px) {

@@ -1,13 +1,18 @@
 /* =====================================================================
    widgets/last-seen/widget.js – "Last seen" widget
    Data: window.ROI_PRODUCTS (normalized by build.js), window.ROI_CONFIG.
-   Requires core/tracker.js and core/carousel.js – the build inserts them earlier.
+   Requires core/tracker.js, core/carousel.js and core/cart.js – the build inserts them earlier.
+   Basket controls (copied from widgets/bestseller) read and change the shared demo basket
+   (ROI.cart); cart tracking (product.addToCart, product.removeFromCart, cart.status) is sent
+   by core/cart.js.
+   Demo options (ROI.options, the "Opcje" window): Standard (base, products only) plus the
+   switches "Dodaj do koszyka" and "Dodaj do ulubionych", both off at start.
    The script sits at the end of <body>, so the DOM is already ready.
    ===================================================================== */
 (() => {
   'use strict';
 
-  const { track, tracker, Carousel } = window.ROI;
+  const { track, tracker, Carousel, cart, options } = window.ROI;
   const cfg = window.ROI_CONFIG;
   const products = window.ROI_PRODUCTS;
   const texts = cfg.texts;
@@ -34,6 +39,40 @@
     toastEl.classList.add('is-visible');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2600);
+  };
+
+  // Stands in for the correlationId a recommendation response would return – one per page view
+  const correlationId = window.crypto?.randomUUID?.()
+    ?? `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`;
+
+  const ADDED_MS = 1500; // how long "Dodano ✓" stays before the stepper
+  const flashing = new Map(); // productId -> timer of the "Dodano ✓" phase
+
+  /**
+   * Basket controls of one card (original or clone), from the basket state:
+   * qty 0 → "Dodaj do koszyka"; just added → "Dodano ✓"; otherwise the stepper [ − qty + ].
+   */
+  const fillCart = (card, p, qty, isFlash) => {
+    const slot = (name) => card.querySelector(`[data-slot="${name}"]`);
+    const add = slot('cartAdd');
+    const stepper = slot('stepper');
+    const showAdd = qty === 0 || isFlash;
+    const vars = { name: p.name, qty };
+
+    add.hidden = !showAdd;
+    add.classList.toggle('is-added', isFlash);
+    add.setAttribute('aria-label', t(isFlash ? 'cartAddedLabel' : 'cartAddLabel', vars));
+    if (isFlash) add.setAttribute('aria-disabled', 'true');
+    else add.removeAttribute('aria-disabled');
+    slot('cartAddText').textContent = t(isFlash ? 'cartAdded' : 'cartAdd');
+
+    stepper.hidden = showAdd;
+    stepper.classList.toggle('is-single', qty === 1);
+    stepper.setAttribute('aria-label', t('cartQty', vars));
+    slot('qty').textContent = qty;
+    slot('dec').setAttribute('aria-label', t(qty === 1 ? 'cartRemove' : 'cartDec', vars));
+    slot('inc').setAttribute('aria-label', t('cartInc', vars));
+    slot('inc').disabled = qty >= cart.max;
   };
 
   // --- Card render ---
@@ -85,6 +124,7 @@
     }
 
     slot('wish').setAttribute('aria-label', t('wishAdd', { name: p.name }));
+    fillCart(card, p, cart.qty(p.id), false);
 
     const item = document.createElement('div');
     item.className = 'w-carousel__item';
@@ -131,6 +171,42 @@
     }
   });
 
+  // --- Basket controls ---
+  const byId = new Map(products.map((p) => [p.id, p]));
+
+  /**
+   * Sync the original card and its clones with the basket (like the wishlist below).
+   * If the focused control disappears or gets disabled, focus moves to its counterpart.
+   */
+  const syncCard = (id) => {
+    const p = byId.get(id);
+    if (!p) return; // not in this widget
+    const qty = cart.qty(id);
+    if (!qty && flashing.has(id)) { // removed during "Dodano ✓"
+      clearTimeout(flashing.get(id));
+      flashing.delete(id);
+    }
+    const active = document.activeElement;
+    const cards = viewport.querySelectorAll(`.w-card[data-product-id="${CSS.escape(id)}"]`);
+    cards.forEach((card) => fillCart(card, p, qty, flashing.has(id)));
+
+    const card = active && active.closest && active.closest('.w-card');
+    if (!card || card.dataset.productId !== id || !viewport.contains(card)) return;
+    if (!active.closest('[hidden]') && !active.disabled) return;
+    const target = !qty ? 'cartAdd' : active.dataset.slot === 'inc' && qty >= cart.max ? 'dec' : 'inc';
+    card.querySelector(`[data-slot="${target}"]`).focus();
+  };
+
+  // Every basket change – from this widget or from the basket itself – updates the cards
+  cart.subscribe(({ change }) => {
+    syncCard(change.productId);
+    if (change.source !== 'recommendation') return; // the basket announces its own changes
+    const vars = { name: cart.product(change.productId).name, qty: change.qtyAfter };
+    if (change.type === 'add') toast(t('cartToast', vars));
+    else if (change.qtyAfter) toast(t('cartQtyToast', vars));
+    else toast(t('cartRemovedToast', vars));
+  });
+
   // Click delegation – clicks on clones are forwarded by carousel.js
   const wishlist = new Set();
   viewport.addEventListener('click', (e) => {
@@ -155,12 +231,61 @@
       return;
     }
 
+    // extra product.addToCart fields for adds from the recommendation frame
+    const meta = {
+      source: 'recommendation',
+      track: { source: 'recommendation', campaignId: cfg.campaignId, correlationId, position }
+    };
+
+    if (e.target.closest('[data-slot="cartAdd"]')) {
+      if (cart.qty(id) || flashing.has(id)) return; // "Dodano ✓" phase
+      flashing.set(id, setTimeout(() => {
+        flashing.delete(id);
+        syncCard(id);
+      }, ADDED_MS));
+      if (!cart.add(p, meta)) {
+        clearTimeout(flashing.get(id));
+        flashing.delete(id);
+      }
+      return;
+    }
+
+    const step = e.target.closest('[data-slot="inc"], [data-slot="dec"]');
+    if (step) {
+      if (step.disabled) return;
+      const delta = step.dataset.slot === 'inc' ? 1 : -1;
+      cart.setQty(id, cart.qty(id) + delta, meta);
+      return;
+    }
+
     if (e.target.closest('[data-slot="link"]')) {
       e.preventDefault(); // demo: no navigation
       toast(t('productToast'));
       track('product_click', { product_id: id, position, product_url: p.url });
     }
   });
+
+  // --- Demo options: described here, shown by preview.html (nothing is shown on a standalone page) ---
+  // Standard (base) = products only. Both switches start off, so CSS hides the basket controls and
+  // the heart until onChange adds has-cart / has-wish.
+  // The basket itself (ROI.cart) is not touched, so switching back shows the current quantities.
+  if (options) {
+    options.register({
+      id: 'last-seen',
+      title: 'Ostatnio oglądane',
+      base: { label: 'Standard', rbh: 0 }, // placeholder values: set the real RBH per option
+      fields: [
+        { key: 'addToCart', type: 'switch', label: 'Dodaj do koszyka', rbh: 0, value: false },
+        { key: 'wishlist', type: 'switch', label: 'Dodaj do ulubionych', rbh: 0, value: false }
+      ],
+      onChange: (key, value) => {
+        if (key === 'addToCart') root.classList.toggle('has-cart', value);
+        if (key === 'wishlist') root.classList.toggle('has-wish', value);
+      }
+    });
+  } else {
+    console.warn('[last-seen] ROI.options is missing: the "Opcje" window needs core/preview-bridge.js in the build');
+  }
 
   // widget_view – once, when at least 50% of the widget is visible
   tracker.observeOnce(root, () => {
