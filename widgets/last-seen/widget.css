@@ -244,8 +244,11 @@
   .w-last-seen .w-card__step { width: 44px; }
 }
 
-/* Option "Dodaj do koszyka" off (Standard): products only, at every width */
-.w-last-seen.is-standard .w-card__cart { display: none; }
+/* Option "Dodaj do koszyka" off (default, Standard): products only, at every width */
+.w-last-seen:not(.has-cart) .w-card__cart { display: none; }
+
+/* Option "Dodaj do ulubionych" off (default): no wishlist heart */
+.w-last-seen:not(.has-wish) .w-card__wish { display: none; }
 
 /* Narrow cards (many cards per view): no icon, smaller text */
 .w-last-seen .w-card { container-type: inline-size; }

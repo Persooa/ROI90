@@ -5,7 +5,8 @@
    Basket controls (copied from widgets/bestseller) read and change the shared demo basket
    (ROI.cart); cart tracking (product.addToCart, product.removeFromCart, cart.status) is sent
    by core/cart.js.
-   Demo options (ROI.options, the "Opcje" window): "Dodaj do koszyka" on / off (off = Standard).
+   Demo options (ROI.options, the "Opcje" window): Standard (base, products only) plus the
+   switches "Dodaj do koszyka" and "Dodaj do ulubionych", both off at start.
    The script sits at the end of <body>, so the DOM is already ready.
    ===================================================================== */
 (() => {
@@ -265,7 +266,8 @@
   });
 
   // --- Demo options: described here, shown by preview.html (nothing is shown on a standalone page) ---
-  // Standard = products only; the class hides the basket controls on originals and clones alike.
+  // Standard (base) = products only. Both switches start off, so CSS hides the basket controls and
+  // the heart until onChange adds has-cart / has-wish.
   // The basket itself (ROI.cart) is not touched, so switching back shows the current quantities.
   if (options) {
     options.register({
@@ -273,10 +275,12 @@
       title: 'Ostatnio oglądane',
       base: { label: 'Standard', rbh: 0 }, // placeholder values: set the real RBH per option
       fields: [
-        { key: 'addToCart', type: 'switch', label: 'Dodaj do koszyka', rbh: 0, value: true }
+        { key: 'addToCart', type: 'switch', label: 'Dodaj do koszyka', rbh: 0, value: false },
+        { key: 'wishlist', type: 'switch', label: 'Dodaj do ulubionych', rbh: 0, value: false }
       ],
       onChange: (key, value) => {
-        if (key === 'addToCart') root.classList.toggle('is-standard', !value);
+        if (key === 'addToCart') root.classList.toggle('has-cart', value);
+        if (key === 'wishlist') root.classList.toggle('has-wish', value);
       }
     });
   } else {

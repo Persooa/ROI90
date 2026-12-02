@@ -5,7 +5,8 @@
    Requires core/tracker.js, core/carousel.js and core/cart.js – the build inserts them earlier.
    Basket controls read and change the shared demo basket (ROI.cart); cart tracking
    (product.addToCart, product.removeFromCart, cart.status) is sent by core/cart.js.
-   Demo options (ROI.options, the "Opcje" window): "Dodaj do koszyka" on / off (off = Standard).
+   Demo options (ROI.options, the "Opcje" window): Standard (base, products only) plus the
+   switches "Dodaj do koszyka" and "Dodaj do ulubionych", both off at start.
    The script sits at the end of <body>, so the DOM is already ready.
    ===================================================================== */
 (() => {
@@ -150,6 +151,7 @@
       slot('rowLowest').hidden = false;
     }
 
+    slot('wish').setAttribute('aria-label', t('wishAdd', { name: p.name }));
     fillCart(card, p, cart.qty(p.id), false);
 
     const item = document.createElement('div');
@@ -234,12 +236,29 @@
   });
 
   // Click delegation – clicks on clones are forwarded by carousel.js
+  const wishlist = new Set();
   viewport.addEventListener('click', (e) => {
     const card = e.target.closest('.w-card');
     if (!card) return;
     const id = card.dataset.productId;
     const position = Number(card.dataset.position);
     const p = products[position - 1];
+
+    if (e.target.closest('[data-slot="wish"]')) {
+      e.preventDefault();
+      const on = !wishlist.has(id);
+      if (on) wishlist.add(id);
+      else wishlist.delete(id);
+      // sync the original and its clones
+      viewport.querySelectorAll(`.w-card[data-product-id="${CSS.escape(id)}"] [data-slot="wish"]`).forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(on));
+        btn.setAttribute('aria-label', t(on ? 'wishRemove' : 'wishAdd', { name: p.name }));
+      });
+      toast(t(on ? 'wishAdded' : 'wishRemoved'));
+      track('wishlist_click', { product_id: id, position, state: on ? 'added' : 'removed' });
+      return;
+    }
+
     // extra product.addToCart fields for adds from the recommendation frame
     const meta = {
       source: 'recommendation',
@@ -275,7 +294,8 @@
   });
 
   // --- Demo options: described here, shown by preview.html (nothing is shown on a standalone page) ---
-  // Standard = products only; the class hides the basket controls on originals and clones alike.
+  // Standard (base) = products only. Both switches start off, so CSS hides the basket controls and
+  // the heart until onChange adds has-cart / has-wish.
   // The basket itself (ROI.cart) is not touched, so switching back shows the current quantities.
   if (options) {
     options.register({
@@ -283,10 +303,12 @@
       title: 'Uzupełnij zamówienie',
       base: { label: 'Standard', rbh: 0 }, // placeholder values: set the real RBH per option
       fields: [
-        { key: 'addToCart', type: 'switch', label: 'Dodaj do koszyka', rbh: 0, value: true }
+        { key: 'addToCart', type: 'switch', label: 'Dodaj do koszyka', rbh: 0, value: false },
+        { key: 'wishlist', type: 'switch', label: 'Dodaj do ulubionych', rbh: 0, value: false }
       ],
       onChange: (key, value) => {
-        if (key === 'addToCart') root.classList.toggle('is-standard', !value);
+        if (key === 'addToCart') root.classList.toggle('has-cart', value);
+        if (key === 'wishlist') root.classList.toggle('has-wish', value);
       }
     });
   } else {
