@@ -1,5 +1,37 @@
 {
-  "title": "Kup także",
+  "title": "Dobierz do zestawu",
   "count": 1,
-  "ignoreUnusedVars": true
+  "ignoreUnusedVars": true,
+  "variants": [
+    {
+      "key": "color",
+      "label": "Kolor",
+      "type": "swatch",
+      "values": [
+        {
+          "label": "Beżowy",
+          "color": "#d8c6a5"
+        },
+        {
+          "label": "Szary",
+          "color": "#9a9a96"
+        },
+        {
+          "label": "Czarny",
+          "color": "#222222"
+        }
+      ]
+    },
+    {
+      "key": "size",
+      "label": "Rozmiar",
+      "type": "chip",
+      "values": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ]
+    }
+  ]
 }

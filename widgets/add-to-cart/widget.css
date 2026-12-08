@@ -1,9 +1,9 @@
 /* widgets/add-to-cart – CTA button + mini cart drawer. Theme variables with fallbacks. */
-.rk-atc, .rk-atc *, .rk-atc__drawer, .rk-atc__drawer * {
+.rk-atc, .rk-atc *, .rk-atc__drawer, .rk-atc__drawer *, .rk-atc__modal, .rk-atc__modal * {
   box-sizing: border-box;
 }
 
-.rk-atc [hidden], .rk-atc__drawer[hidden], .rk-atc__drawer [hidden] {
+.rk-atc [hidden], .rk-atc__drawer[hidden], .rk-atc__drawer [hidden], .rk-atc__modal[hidden], .rk-atc__modal [hidden] {
   display: none !important;
 }
 
@@ -389,4 +389,295 @@
 .rk-atc__go:disabled {
   opacity: .4;
   cursor: default;
+}
+
+/* ---- Cross-sell: "Dobierz do zestawu" carousel under the cart items (discounted complementary products) ---- */
+.rk-atc__xs {
+  margin-top: var(--space-4, 16px);
+  padding-top: var(--space-4, 16px);
+  border-top: 1px solid var(--color-border, #e3e3df);
+}
+
+.rk-atc__xs-title {
+  margin: 0 0 var(--space-3, 12px);
+  font-family: var(--font-heading, inherit);
+  font-size: var(--font-size-base, 16px);
+  font-weight: 700;
+}
+
+.rk-atc__xs .swiper {
+  padding: 4px;
+  margin: -4px;
+}
+
+.rk-atc__xs .swiper-slide {
+  display: flex;
+  height: auto;
+}
+
+.rk-atc__tile {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+}
+
+.rk-atc__tile-img {
+  position: relative;
+  aspect-ratio: 1;
+  border: 1px solid var(--color-border, #e3e3df);
+  border-radius: var(--radius-card, 8px);
+  background: var(--color-bg, #f5f5f2) center / contain no-repeat;
+}
+
+.rk-atc__tile-badge {
+  position: absolute;
+  top: var(--space-2, 8px);
+  left: 0;
+  padding: 2px calc(var(--space-2, 8px) + 8px) 2px var(--space-2, 8px);
+  background: var(--color-badge-sale-bg, #b3261e);
+  color: var(--color-badge-sale-text, #fff);
+  font-size: var(--font-size-sm, 14px);
+  font-weight: 700;
+  line-height: 1.5;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+.rk-atc__tile-badge[hidden] {
+  display: none;
+}
+
+.rk-atc__tile-name {
+  margin: var(--space-2, 8px) 0 0;
+  font-size: var(--font-size-sm, 14px);
+  font-weight: 700;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  min-height: 2.6em;
+}
+
+.rk-atc__tile-price {
+  margin: auto 0 0;
+  padding-top: var(--space-1, 4px);
+  font-size: var(--font-size-base, 16px);
+  font-weight: var(--font-weight-price, 700);
+}
+
+.rk-atc__tile-price.is-sale {
+  color: var(--color-price-sale, #b3261e);
+}
+
+.rk-atc__tile-old {
+  margin: 0;
+  font-size: var(--font-size-sm, 14px);
+  color: var(--color-price-old, #8a8a85);
+}
+
+.rk-atc__tile-old[hidden] {
+  display: none;
+}
+
+.rk-atc__tile-add {
+  width: 100%;
+  height: 34px;
+  margin-top: var(--space-2, 8px);
+  padding: 0;
+  border: 1px solid var(--color-accent, #7a4a2b);
+  border-radius: var(--radius-card, 8px);
+  background: none;
+  color: var(--color-accent, #7a4a2b);
+  font-weight: 700;
+  transition: background var(--transition-fast, .15s), color var(--transition-fast, .15s);
+}
+
+.rk-atc__tile-add:hover:not(:disabled) {
+  background: var(--color-accent, #7a4a2b);
+  color: var(--color-accent-contrast, #fff);
+}
+
+.rk-atc__tile-add:disabled {
+  border-color: var(--color-border, #cfcfca);
+  color: var(--color-text-muted, #6b6b66);
+  cursor: default;
+}
+
+/* ---- Variants: swatches (colour) and chips (size…), on the page and in the picker dialog ---- */
+.rk-atc__variants {
+  display: grid;
+  gap: var(--space-3, 12px);
+  margin-bottom: var(--space-3, 12px);
+}
+
+.rk-atc__variants-err {
+  margin: 0 0 var(--space-2, 8px);
+  color: var(--color-price-sale, #b3261e);
+  font-size: var(--font-size-sm, 14px);
+  font-weight: 600;
+}
+
+.rk-atc__vg-label {
+  margin: 0 0 var(--space-2, 8px);
+  font-size: var(--font-size-sm, 14px);
+  color: var(--color-text, #23272b);
+}
+
+.rk-atc__vg-label span {
+  color: var(--color-text-muted, #6b6b66);
+}
+
+.rk-atc__vg-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+}
+
+.rk-atc__sw, .rk-atc__chip {
+  appearance: none;
+  cursor: pointer;
+  font: inherit;
+}
+
+.rk-atc__sw {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--color-border, #cfcfca);
+  border-radius: 50%;
+  background: var(--sw, #ccc);
+  box-shadow: 0 0 0 2px var(--color-bg, #fff) inset;
+  transition: box-shadow var(--transition-fast, .15s), border-color var(--transition-fast, .15s);
+}
+
+.rk-atc__sw[aria-checked="true"] {
+  border-color: var(--color-text, #23272b);
+  box-shadow: 0 0 0 3px var(--color-bg, #fff) inset, 0 0 0 1px var(--color-text, #23272b);
+}
+
+.rk-atc__chip {
+  min-width: 44px;
+  height: 36px;
+  padding: 0 var(--space-3, 12px);
+  border: 1px solid var(--color-border, #cfcfca);
+  border-radius: var(--radius-card, 8px);
+  background: var(--color-bg, #fff);
+  color: var(--color-text, #23272b);
+  font-size: var(--font-size-sm, 14px);
+  font-weight: 600;
+  transition: background var(--transition-fast, .15s), color var(--transition-fast, .15s), border-color var(--transition-fast, .15s);
+}
+
+.rk-atc__chip:hover {
+  border-color: var(--color-text, #23272b);
+}
+
+.rk-atc__chip[aria-checked="true"] {
+  background: var(--color-text, #23272b);
+  border-color: var(--color-text, #23272b);
+  color: var(--color-bg, #fff);
+}
+
+.rk-atc__sw:focus-visible, .rk-atc__chip:focus-visible {
+  outline: 2px solid var(--color-text, #23272b);
+  outline-offset: 2px;
+}
+
+.rk-atc__vg.is-error .rk-atc__vg-label b {
+  color: var(--color-price-sale, #b3261e);
+}
+
+.rk-atc__vg.is-error .rk-atc__sw, .rk-atc__vg.is-error .rk-atc__chip {
+  border-color: var(--color-price-sale, #b3261e);
+}
+
+.rk-atc__variant {
+  display: block;
+  margin-top: var(--space-1, 4px);
+  color: var(--color-text-muted, #6b6b66);
+  font-size: var(--font-size-sm, 14px);
+}
+
+/* Picker dialog: centred, above the drawer (same look as the drawer's head and footer) */
+.rk-atc__modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4, 16px);
+  background: rgba(0, 0, 0, .4);
+  opacity: 0;
+  transition: opacity .2s;
+}
+
+.rk-atc__modal.is-open {
+  opacity: 1;
+}
+
+.rk-atc__dialog {
+  display: flex;
+  flex-direction: column;
+  width: 420px;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  background: var(--color-bg, #fff);
+  color: var(--color-text, #23272b);
+  border-radius: calc(var(--radius-card, 8px) * 2);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, .25);
+  font-family: var(--font-body, system-ui, sans-serif);
+  font-size: var(--font-size-sm, 14px);
+  line-height: 1.4;
+}
+
+.rk-atc__modal svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:where(.rk-atc__modal) button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.rk-atc__modal button:focus-visible {
+  outline: 2px solid var(--color-text, #23272b);
+  outline-offset: 2px;
+}
+
+.rk-atc__vm-body {
+  overflow-y: auto;
+  padding: var(--space-4, 16px);
+}
+
+.rk-atc__vm-product {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 12px);
+  margin-bottom: var(--space-4, 16px);
+}
+
+.rk-atc__vm-product .rk-atc__img {
+  flex: none;
+  grid-row: auto;
+}
+
+.rk-atc__vm-body [data-vm-groups] {
+  display: grid;
+  gap: var(--space-4, 16px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rk-atc__modal {
+    transition: none;
+  }
 }

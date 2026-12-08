@@ -6,15 +6,22 @@
       "vertical": "home",
       "widget": "add-to-cart",
       "slot": "add_to_cart",
-      "frameLabel": "Dodaj do koszyka",
-      "pageTitle": "Dodaj do koszyka | Demo ROI",
-      "pageDescription": "Demo ramki rekomendacyjnej „Kup także” na stronie produktu – wersja desktop i mobile.",
-      "title": "Ostatnio oglądane",
+      "frameLabel": "Scenariusz ROI · Dodaj do koszyka + Cross sell",
+      "pageTitle": "Dodaj do koszyka + Kup także | Demo ROI",
+      "pageDescription": "Demo ramki rekomendacyjnej „Cross-sell” w koszyku po dodaniu produktu – wersja desktop i mobile.",
+      "title": "Kup także",
       "anchor": "NH10597",
-      "pick": ["NH10264", "NH10004", "NH10432", "NH10595", "NH10758", "NH10895", "NH10936"],
-      "autoplay": false,
-      "autoplayMs": 5000,
-      "step": "card"
+      "crossSell": true,
+      "count": 7,
+      "pick": [
+        "NH10264",
+        "NH10004",
+        "NH10432",
+        "NH10595",
+        "NH10758",
+        "NH10895",
+        "NH10936"
+      ]
     },
     {
       "vertical": "home",
@@ -24,10 +31,7 @@
       "pageTitle": "Promocja z timerem – karta produktu | Demo ROI",
       "pageDescription": "Demo ramki z kodem rabatowym i timerem na karcie produktu – wersja desktop i mobile.",
       "title": "Promocja z timerem",
-      "anchor": "NH10597",
-      "pick": ["NH10604", "NH10610", "NH10619"],
-      "autoplay": false,
-      "step": "card"
+      "anchor": "NH10597"
     }
   ]
 }
