@@ -1,0 +1,22 @@
+<!-- Widget: Deal of the week (Swiper, one offer per slide). Swiper comes from a CDN: the <link> and <script> below
+     run before widget.js, which is inlined at the end of <body>. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
+<script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+<section class="w-widget w-deal" id="{{widgetId}}" aria-labelledby="{{widgetId}}-title" data-widget="deal-of-the-week">
+  <div class="w-deal__box">
+    <h2 class="w-deal__title" id="{{widgetId}}-title" data-deal-title>{{title}}</h2>
+    <!-- Arrows overlap the box edges; with a single offer Swiper locks (hides) them -->
+    <button class="w-sw__arrow w-sw__arrow--prev" type="button" data-sw-prev aria-label="{{labelPrev}}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
+    </button>
+    <div class="swiper" data-sw>
+      <div class="swiper-wrapper">
+        <!-- slides (.swiper-slide) rendered by widget.js -->
+      </div>
+    </div>
+    <button class="w-sw__arrow w-sw__arrow--next" type="button" data-sw-next aria-label="{{labelNext}}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
+    <div class="swiper-pagination w-dots" data-sw-dots aria-label="{{labelDots}}"></div>
+  </div>
+</section>

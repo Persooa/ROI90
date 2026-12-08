@@ -1,0 +1,30 @@
+<!--
+  Product card template – "Deal of the week".
+  Filled in widget.js via data-slot attributes.
+  Missing data (badges, lowest price) = element stays hidden.
+-->
+<template id="w-deal-card">
+  <article class="w-dcard">
+    <a class="w-dcard__link" data-slot="link" href="#">
+      <div class="w-dcard__media">
+        <div class="w-dcard__ribbons" data-slot="ribbons" hidden></div>
+        <img class="w-dcard__img" data-slot="image" src="" alt="" loading="lazy" decoding="async" width="600" height="600">
+      </div>
+      <h3 class="w-dcard__name" data-slot="name"></h3>
+      <p class="w-dcard__price" data-slot="price"></p>
+      <dl class="w-dcard__rows">
+        <div class="w-dcard__row" data-slot="rowSuggested" hidden>
+          <dt data-slot="labelSuggested"></dt>
+          <dd><s data-slot="suggested"></s> <span class="w-dcard__pct" data-slot="suggestedPct" hidden></span></dd>
+        </div>
+        <div class="w-dcard__row" data-slot="rowLowest" hidden>
+          <dt data-slot="labelLowest"></dt>
+          <dd><span data-slot="lowest"></span> <span class="w-dcard__pct" data-slot="lowestPct" hidden></span></dd>
+        </div>
+      </dl>
+    </a>
+    <button type="button" class="w-dcard__cta" data-slot="cta"></button>
+    <p class="w-dcard__meta" data-slot="stock" hidden><span data-slot="stockLabel"></span> <b data-slot="stockValue"></b></p>
+    <p class="w-dcard__meta w-dcard__meta--timer" data-slot="timer" hidden><span data-slot="timerLabel"></span> <b data-slot="timerValue"></b></p>
+  </article>
+</template>
