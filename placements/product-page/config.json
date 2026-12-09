@@ -12,9 +12,25 @@
       "title": "Podobne produkty",
       "campaignId": "demo-similar",
       "anchor": "NH10597",
-      "pick": ["NH10604", "NH10610", "NH10619"],
+      "pick": [
+        "NH10604",
+        "NH10610",
+        "NH10619"
+      ],
       "autoplay": false,
       "step": "card"
+    },
+    {
+      "vertical": "home",
+      "widget": "bar-newsletter-price",
+      "slot": "below_title",
+      "frameLabel": "Scenariusz ROI · Belka zapisu na newsletter z dynamiczną ceną",
+      "pageTitle": "Belka newsletter – karta produktu | Demo ROI",
+      "anchor": "NH10597",
+      "params": {
+        "discount": 15,
+        "code": "NEWS15"
+      }
     }
   ]
 }

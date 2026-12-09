@@ -1,0 +1,50 @@
+<!-- Widget: newsletter sign-up bar with a dynamic price ("Kup za <price after the discount>") + sign-up popup.
+     Bar text, price and button are visible without JS; widget.js fills the price and handles the popup. -->
+<div class="rk-nb" id="{{widgetId}}" data-rk-nb>
+  <div class="rk-nb__bar" role="region" aria-label="{{title}}">
+    <svg class="rk-nb__star" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"/>
+    </svg>
+    <strong class="rk-nb__price" data-nb-price>Kup za <span data-nb-amount></span></strong>
+    <p class="rk-nb__text" data-nb-text>Zapisz się do newslettera i zyskaj <b>15%</b> rabatu</p>
+    <button class="rk-nb__btn" type="button" data-nb-open>Zapisz się</button>
+  </div>
+</div>
+
+<div class="rk-nb-pop" data-nb-popup hidden>
+  <div class="rk-nb-pop__dialog" data-popup-dialog aria-labelledby="{{widgetId}}-pop-title">
+    <button class="rk-nb-pop__close" type="button" aria-label="Zamknij" data-popup-close>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18"/>
+      </svg>
+    </button>
+
+    <div data-view="form">
+      <h2 class="rk-nb-pop__title" id="{{widgetId}}-pop-title" data-nb-pop-title>15% zniżki na
+        zakupy</h2>
+      <p class="rk-nb-pop__lead">Subskrybuj nasz newsletter i zdobądź rabat na zakupy.</p>
+      <form class="rk-nb-pop__form" novalidate>
+        <label class="rk-nb-pop__field">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="1.5"/>
+            <path d="M3.5 6l8.5 7 8.5-7M3.5 18l6-6M20.5 18l-6-6"/>
+          </svg>
+          <input type="email" name="email" placeholder="E-mail" autocomplete="email"
+                 aria-label="Adres e-mail">
+        </label>
+        <button class="rk-nb-pop__submit" type="submit" data-nb-submit>Zapisz się</button>
+      </form>
+      <p class="rk-nb-pop__error" role="alert"></p>
+      <p class="rk-nb-pop__legal">Subskrybując newsletter zgadzasz się na otrzymywanie drogą mailową
+        wiadomości marketingowych oraz akceptujesz <a href="#" data-nb-policy>Politykę
+          Prywatności</a>.</p>
+    </div>
+
+    <div data-view="done" hidden>
+      <h2 class="rk-nb-pop__title">Dziękujemy za zapis!</h2>
+      <p class="rk-nb-pop__lead">Twój kod rabatowy:</p>
+      <div class="rk-nb-pop__code" data-nb-code></div>
+      <p class="rk-nb-pop__legal">Wysłaliśmy go także na <span data-nb-sent-to></span>.</p>
+    </div>
+  </div>
+</div>
