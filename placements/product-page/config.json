@@ -10,6 +10,7 @@
       "pageTitle": "Podobne produkty – karta produktu | Demo ROI",
       "pageDescription": "Demo ramki rekomendacyjnej „Podobne produkty” na karcie produktu – wersja desktop i mobile.",
       "title": "Podobne produkty",
+      "campaignId": "demo-similar",
       "anchor": "NH10597",
       "pick": ["NH10604", "NH10610", "NH10619"],
       "autoplay": false,

@@ -189,15 +189,24 @@
     min-width: 0;
   }
 
-  .mk-cart.is-empty .mk-rows,
+  .mk-cart.is-empty .mk-rowsbox,
   .mk-cart.is-empty .mk-sum,
   .mk-cart.has-items .mk-empty {
     display: none;
   }
 
+  /* Reserved room for --mk-reserved rows, so adding a product doesn't push the frame down.
+     The free part stays empty; above the limit the list simply grows. */
+  .mk-rowsbox {
+    --mk-reserved: 3;
+    --mk-row-height: 167px; /* fits a two-line name */
+    min-height: calc(var(--mk-reserved) * var(--mk-row-height) + 1px);
+    margin-top: 16px;
+  }
+
   /* Basket rows (real data) */
   .mk-rows {
-    margin: 16px 0 0;
+    margin: 0;
     padding: 0;
     list-style: none;
     border-top: 1px solid var(--color-border);
@@ -206,8 +215,11 @@
   .mk-row {
     display: grid;
     grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     grid-template-areas: "media info" "media price";
     gap: 4px 16px;
+    box-sizing: border-box;
+    min-height: var(--mk-row-height);
     padding: 16px 0;
     border-bottom: 1px solid var(--color-border);
     font-family: var(--font-body);
@@ -579,8 +591,14 @@
   }
 
   @media (min-width: 640px) {
+    .mk-rowsbox {
+      --mk-reserved: 4;
+      --mk-row-height: 129px;
+    }
+
     .mk-row {
       grid-template-columns: 96px minmax(0, 1fr) auto;
+      grid-template-rows: auto;
       grid-template-areas: "media info price";
       align-items: start;
     }
@@ -683,7 +701,9 @@
   <div class="mk-cart {{cartState}}" data-mk-cart>
     <!-- Basket rows (rendered by the script below) or the empty state -->
     <section class="mk-list" aria-label="Produkty w koszyku">
-      <ul class="mk-rows" data-mk-cart-list></ul>
+      <div class="mk-rowsbox">
+        <ul class="mk-rows" data-mk-cart-list></ul>
+      </div>
       <p class="roi-visually-hidden" aria-live="polite" data-mk-live></p>
       <div class="mk-empty roi-bg">
         <svg class="mk-empty__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -921,6 +941,7 @@
         const {paddingTop, paddingBottom} = getComputedStyle(row);
         const h = row.offsetHeight;
         row.style.overflow = 'hidden';
+        row.style.minHeight = '0';
         row.style.boxSizing = 'border-box';
         row.animate(
           [
