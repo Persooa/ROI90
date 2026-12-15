@@ -398,6 +398,7 @@
   -webkit-overflow-scrolling: touch;
 }
 .w-bestseller .w-tabs::-webkit-scrollbar { display: none; }
+.w-bestseller .w-tabs[hidden] { display: none; } /* one tab only: display:flex above would override [hidden] */
 
 .w-bestseller .w-tab {
   flex: none;
