@@ -120,7 +120,7 @@ function renderIndex(results) {
 // dist/index.html = the preview (template core/preview.html): opens list.html first and follows links from there;
 // it gets the page list as JSON (titles, and the theme switcher moves between verticals)
 function renderPreview(results) {
-  const pages = results.map((r) => ({ file: r.file, title: r.title, vertical: r.vertical, placement: r.placement, widget: r.widget }));
+  const pages = results.map((r) => ({ file: r.file, title: r.title, vertical: r.vertical, placement: r.placement, placementLabel: r.placementLabel, widget: r.widget }));
   renderTemplate('preview.html', 'pagesJson', scriptJson(pages), 'index.html');
 }
 
@@ -318,14 +318,44 @@ function mockVars(mockTpl, vars) {
 // using {{frameLabel}} + {{widget}} directly.
 const slotNames = (tpl) => [...new Set([...tpl.matchAll(/\{\{slot:(\w+)\}\}/g)].map((m) => m[1]))];
 
-// fit = "frame": "fit" – the frame wraps its content instead of stretching (core/presentation.css .roi-frame--fit)
-const frameHtml = (label, widgetHtml, fit) =>
-  `<div class="roi-frame${fit ? ' roi-frame--fit' : ''}"${fit ? ` data-label="${label}"` : ''}>\n  <span class="roi-frame__label">${label}</span>\n  ${widgetHtml}\n</div>`;
+// --- Frame help ("?" next to the label) ----------------------------------
+// Text of the "conditions" popup. Edit it per scenario with "conditions" in the build entry of config.json
+// (string = paragraphs split at new lines, array = bullet list, false = no "?" button);
+// "conditions" in widget.json is the default of a widget. DEFAULT_CONDITIONS is used when neither is set.
+const DEFAULT_CONDITIONS = [
+  'Tu pojawią się warunki, które muszą być spełnione, żeby ten widget mógł zostać wyświetlony.',
+  'Przykład: klient jest na stronie 404 i ma w historii co najmniej jeden produkt.',
+  'Treść do uzupełnienia przez sprzedaż w config.json (pole "conditions").'
+];
 
-function slotVars(slots, chosen, label, widgetHtml, where, fit) {
+function conditionsList(value) {
+  if (value === false) return null;
+  const raw = value == null || value === '' ? DEFAULT_CONDITIONS : value;
+  const list = (Array.isArray(raw) ? raw : String(raw).split(/\n+/)).map((x) => String(x).trim()).filter(Boolean);
+  return list.length ? list : null;
+}
+
+// Button + data read by core/frame-help.js (which builds the popup). It sits inside the label, so it works for
+// frames from slots and for mocks that print {{frameLabel}} themselves.
+function helpButton(settings) {
+  const list = conditionsList(settings.conditions);
+  if (!list) return '';
+  const title = settings.conditionsTitle || 'Warunki wyświetlenia widgetu';
+  return `<button class="roi-frame__help" type="button" data-roi-help data-help-title="${escapeHtml(title)}" `
+    + `data-help="${escapeHtml(JSON.stringify(list))}" aria-haspopup="dialog" aria-label="${escapeHtml(title)}" title="${escapeHtml(title)}"><span class="roi-frame__help-icon" aria-hidden="true">?</span></button>`;
+}
+
+// Label content: the text gets its own element (it can be ellipsized) and the button stays visible next to it
+const labelInner = (label, help) => (help ? `<span class="roi-frame__text">${label}</span>${help}` : label);
+
+// fit = "frame": "fit" – the frame wraps its content instead of stretching (core/presentation.css .roi-frame--fit)
+const frameHtml = (label, widgetHtml, fit, help = '') =>
+  `<div class="roi-frame${fit ? ' roi-frame--fit' : ''}"${fit ? ` data-label="${label}"${help ? ' data-has-help' : ''}` : ''}>\n  <span class="roi-frame__label">${labelInner(label, help)}</span>\n  ${widgetHtml}\n</div>`;
+
+function slotVars(slots, chosen, label, widgetHtml, where, fit, help) {
   if (!chosen) throw new Error(`mock ma sloty (${slots.join(', ')}) – dodaj "slot" do wpisu w config.json (slot missing)`);
   if (!slots.includes(chosen)) throw new Error(`${where} nie ma slotu "${chosen}" – dostępne: ${slots.join(', ')} (unknown slot)`);
-  return Object.fromEntries(slots.map((name) => [`slot:${name}`, name === chosen ? frameHtml(label, widgetHtml, fit) : '']));
+  return Object.fromEntries(slots.map((name) => [`slot:${name}`, name === chosen ? frameHtml(label, widgetHtml, fit, help) : '']));
 }
 
 // --- Single build -----------------------------------------------------
@@ -371,10 +401,11 @@ function buildOne(placementCfg, entry) {
   const mockTpl = read(p('placements', placement, 'mock.html'));
   const cartInit = cartData(cart, settings);
   const slots = slotNames(mockTpl);
+  const help = helpButton(settings);
   const mockHtml = fill(mockTpl, {
     ...(slots.length
-      ? slotVars(slots, settings.slot, escapeHtml(settings.frameLabel || ''), widgetHtml, `placements/${placement}/mock.html`, settings.frame === 'fit')
-      : { frameLabel: escapeHtml(settings.frameLabel || ''), widget: widgetHtml }),
+      ? slotVars(slots, settings.slot, escapeHtml(settings.frameLabel || ''), widgetHtml, `placements/${placement}/mock.html`, settings.frame === 'fit', help)
+      : { frameLabel: labelInner(escapeHtml(settings.frameLabel || ''), help), widget: widgetHtml }),
     ...mockVars(mockTpl, { ...anchorVars(anchor && normalizeProduct(anchor)), ...cartVars(cartInit) })
   }, `placements/${placement}/mock.html`);
 
@@ -392,6 +423,7 @@ function buildOne(placementCfg, entry) {
     '/* core/preview-bridge.js */', readOptional(p('core', 'preview-bridge.js')), // forwards events to preview.html when framed
     '/* core/carousel.js */', read(p('core', 'carousel.js')),
     '/* core/popup.js */', read(p('core', 'popup.js')),
+    '/* core/frame-help.js */', read(p('core', 'frame-help.js')), // "?" popup of the frame label
     '/* core/cart.js */', read(p('core', 'cart.js')),
     `/* widgets/${widget}/widget.js */`, read(path.join(widgetDir, 'widget.js'))
   ].join('\n');

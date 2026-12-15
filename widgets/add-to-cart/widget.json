@@ -34,5 +34,9 @@
       ]
     }
   ],
-  "frame": "fit"
+  "frame": "fit",
+  "conditions": [
+    "Cond 1",
+    "Cond 2"
+  ]
 }

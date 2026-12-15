@@ -18,13 +18,14 @@
     </button>
   </div>
 
+  <!-- Which page is open: a button with its name (no file paths) that opens the list of all built pages -->
   <div class="file" id="fileInfo">
-    <button type="button" class="file__btn" id="fileBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="fileMenu" title="Wybierz plik">
-      <code id="file" aria-live="polite">list.html</code>
+    <button type="button" class="file__btn" id="fileBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="fileMenu" title="Wybierz stronę">
+      <span class="file__chip" id="fileChip" hidden></span>
+      <span class="file__name" id="file" aria-live="polite">Lista demo</span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
     </button>
-    <span id="title"></span>
-    <ul class="file__menu" id="fileMenu" role="listbox" aria-label="Pliki demo" hidden></ul>
+    <ul class="file__menu" id="fileMenu" role="listbox" aria-label="Strony demo" hidden></ul>
   </div>
 
   <div class="group">

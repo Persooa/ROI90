@@ -4,7 +4,7 @@
   /*
     index.html (the preview): opens list.html first, then follows the links inside the frame.
     - back / forward buttons with their own history stack (enabled / disabled state)
-    - shows which file is open
+    - shows which page is open (its title and vertical; file paths stay internal)
     - theme dropdown = the same page in another vertical (home / fashion / ...)
     - device: desktop / tablet / mobile; floating events window with a show / hide toggle
     State (page, device, events) lives in the URL hash: index.html#page=home/x.html&device=mobile&events=1&opts=1
@@ -12,14 +12,19 @@
   */
 
   const HOME = 'list.html';   // the list of pages; this preview itself is index.html
-  const LABELS = { home: 'Home', fashion: 'Fashion', electronics: 'Elektronika', beauty: 'Beauty' };
+  const LABELS = {home: 'Home', fashion: 'Fashion', electronics: 'Elektronika', beauty: 'Beauty'};
   const DEVICES = ['desktop', 'tablet', 'mobile'];
 
   // --- Page list injected by build.js ---
   let pages = [];
-  try { pages = JSON.parse(document.getElementById('pages-data').textContent) || []; } catch { /* no list: theme switcher stays off */ }
+  try {
+    pages = JSON.parse(document.getElementById('pages-data').textContent) || [];
+  } catch { /* no list: theme switcher stays off */
+  }
   const byFile = Object.fromEntries(pages.map((pg) => [pg.file, pg]));
   const verticals = [...new Set(pages.map((pg) => pg.vertical))];
+  // "Dodaj do koszyka | Demo ROI" -> "Dodaj do koszyka" (the suffix is the browser tab title)
+  const cleanTitle = (t) => String(t || '').replace(/\s*\|\s*Demo ROI\s*$/i, '');
 
   const $ = (id) => document.getElementById(id);
   const frame = $('frame');
@@ -28,7 +33,7 @@
   const backBtn = $('back');
   const fwdBtn = $('forward');
   const fileEl = $('file');
-  const titleEl = $('title');
+  const chipEl = $('fileChip');
   const themeSel = $('theme');
   const fileBtn = $('fileBtn');
   const fileMenu = $('fileMenu');
@@ -40,8 +45,10 @@
   const optsTotalValue = $('optsTotalValue');
 
   // --- State (from the URL hash) ---
-  const state = { page: HOME, device: 'desktop', events: '0', opts: '0' };   // events and options are hidden by default
-  new URLSearchParams(location.hash.slice(1)).forEach((v, k) => { if (k in state) state[k] = v; });
+  const state = {page: HOME, device: 'desktop', events: '0', opts: '0'};   // events and options are hidden by default
+  new URLSearchParams(location.hash.slice(1)).forEach((v, k) => {
+    if (k in state) state[k] = v;
+  });
   // The hash is user input: accept only a relative .html path inside dist
   if (!/^[\w\-./]+\.html$/.test(state.page) || state.page.includes('..') || state.page.startsWith('/')) state.page = HOME;
   if (!DEVICES.includes(state.device)) state.device = 'desktop';
@@ -62,7 +69,9 @@
       const base = baseDir();
       rel = rel.startsWith(base) ? rel.slice(base.length) : rel.replace(/^\//, '');
       return rel === '' || rel.endsWith('/') ? rel + HOME : rel;
-    } catch { return null; }
+    } catch {
+      return null;
+    }
   }
 
   // Own history stack, so the buttons know whether there is anything to go back / forward to
@@ -71,18 +80,30 @@
   let pending = null; // 'back' | 'forward' while a button-driven navigation is loading
 
   function go(path) {
-    try { frame.contentWindow.location.assign(baseDir() + path); } catch { frame.src = path; }
+    try {
+      frame.contentWindow.location.assign(baseDir() + path);
+    } catch {
+      frame.src = path;
+    }
   }
 
   backBtn.addEventListener('click', () => {
     if (idx <= 0) return;
     pending = 'back';
-    try { frame.contentWindow.history.back(); } catch { pending = null; }
+    try {
+      frame.contentWindow.history.back();
+    } catch {
+      pending = null;
+    }
   });
   fwdBtn.addEventListener('click', () => {
     if (idx >= stack.length - 1) return;
     pending = 'forward';
-    try { frame.contentWindow.history.forward(); } catch { pending = null; }
+    try {
+      frame.contentWindow.history.forward();
+    } catch {
+      pending = null;
+    }
   });
 
   // --- Theme dropdown: the same page in another vertical ---
@@ -97,6 +118,7 @@
     // A vertical is available only if the same file was built for it
     for (const opt of themeSel.options) opt.disabled = !!opt.value && !byFile[`${opt.value}/${rest}`];
   }
+
   themeSel.addEventListener('change', () => {
     const entry = byFile[stack[idx]];
     if (entry && themeSel.value) go(`${themeSel.value}/${stack[idx].slice(entry.vertical.length + 1)}`);
@@ -105,9 +127,14 @@
   // --- File dropdown: click the file name to jump to any built page (the list comes from build.js, like the theme switcher) ---
   // grouped by vertical (stable sort: the order inside a group stays as in build.js)
   const menuItems = [
-    { file: HOME, title: 'Lista demo', group: '' },
+    {file: HOME, title: 'Lista demo', meta: 'Wszystkie scenariusze', group: ''},
     ...pages
-      .map((pg) => ({ file: pg.file, title: pg.title || pg.file, group: pg.vertical }))
+      .map((pg) => ({
+        file: pg.file,
+        title: cleanTitle(pg.title) || pg.widget || pg.file,
+        meta: pg.placementLabel || pg.placement || '',
+        group: pg.vertical
+      }))
       .sort((x, y) => verticals.indexOf(x.group) - verticals.indexOf(y.group))
   ];
 
@@ -116,36 +143,52 @@
     menuItems.forEach((it) => {
       if (it.group !== lastGroup && it.group) {
         const g = document.createElement('li');
-        g.className = 'grp'; g.setAttribute('role', 'presentation');
+        g.className = 'grp';
+        g.setAttribute('role', 'presentation');
         g.textContent = LABELS[it.group] || it.group;
         fileMenu.append(g);
       }
       lastGroup = it.group;
       const li = document.createElement('li');
-      li.setAttribute('role', 'option'); li.tabIndex = -1; li.dataset.file = it.file;
-      const t = document.createElement('span'); t.textContent = it.title;
-      const f = document.createElement('small'); f.textContent = it.file;
-      li.append(t, f);
+      li.setAttribute('role', 'option');
+      li.tabIndex = -1;
+      li.dataset.file = it.file;
+      const t = document.createElement('span');
+      t.className = 'file__item-title';
+      t.textContent = it.title;
+      li.append(t);
+      if (it.meta) {
+        const m = document.createElement('small');
+        m.textContent = it.meta;
+        li.append(m);
+      }
       fileMenu.append(li);
     });
   }
+
   const options = () => [...fileMenu.querySelectorAll('[role="option"]')];
 
   function markCurrent(path) {
     options().forEach((o) => o.setAttribute('aria-selected', String(o.dataset.file === path)));
   }
+
   function openMenu() {
     fileMenu.hidden = false;
     fileBtn.setAttribute('aria-expanded', 'true');
     const cur = options().find((o) => o.getAttribute('aria-selected') === 'true') || options()[0];
-    if (cur) { cur.focus(); cur.scrollIntoView({ block: 'nearest' }); }
+    if (cur) {
+      cur.focus();
+      cur.scrollIntoView({block: 'nearest'});
+    }
   }
+
   function closeMenu(refocus) {
     if (fileMenu.hidden) return;
     fileMenu.hidden = true;
     fileBtn.setAttribute('aria-expanded', 'false');
     if (refocus) fileBtn.focus();
   }
+
   function choose(li) {
     closeMenu(true);
     if (li && li.dataset.file !== stack[idx]) go(li.dataset.file);
@@ -153,32 +196,56 @@
 
   buildMenu();
   fileBtn.addEventListener('click', () => (fileMenu.hidden ? openMenu() : closeMenu(true)));
-  fileBtn.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') { e.preventDefault(); openMenu(); } });
-  fileMenu.addEventListener('click', (e) => { const li = e.target.closest('[role="option"]'); if (li) choose(li); });
+  fileBtn.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      openMenu();
+    }
+  });
+  fileMenu.addEventListener('click', (e) => {
+    const li = e.target.closest('[role="option"]');
+    if (li) choose(li);
+  });
   fileMenu.addEventListener('keydown', (e) => {
     const list = options(), i = list.indexOf(document.activeElement);
-    const focusAt = (n) => { e.preventDefault(); const o = list[Math.max(0, Math.min(list.length - 1, n))]; if (o) { o.focus(); o.scrollIntoView({ block: 'nearest' }); } };
+    const focusAt = (n) => {
+      e.preventDefault();
+      const o = list[Math.max(0, Math.min(list.length - 1, n))];
+      if (o) {
+        o.focus();
+        o.scrollIntoView({block: 'nearest'});
+      }
+    };
     if (e.key === 'ArrowDown') focusAt(i + 1);
     else if (e.key === 'ArrowUp') focusAt(i - 1);
     else if (e.key === 'Home') focusAt(0);
     else if (e.key === 'End') focusAt(list.length - 1);
-    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(document.activeElement.closest('[role="option"]')); }
-    else if (e.key === 'Escape') { e.preventDefault(); closeMenu(true); }
-    else if (e.key === 'Tab') closeMenu(false);
+    else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      choose(document.activeElement.closest('[role="option"]'));
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      closeMenu(true);
+    } else if (e.key === 'Tab') closeMenu(false);
   });
-  document.addEventListener('pointerdown', (e) => { if (!fileMenu.hidden && !$('fileInfo').contains(e.target)) closeMenu(false); });
+  document.addEventListener('pointerdown', (e) => {
+    if (!fileMenu.hidden && !$('fileInfo').contains(e.target)) closeMenu(false);
+  });
   // a click inside the frame is not seen by this document: close the menu when the frame takes focus
   window.addEventListener('blur', () => closeMenu(false));
 
   // --- The frame loaded a page ---
   function onLoad() {
     clearOptions();   // the new page registers its own options (it answers the "hello" below)
-    try { frame.contentWindow.postMessage({ rkOptions: 'hello' }, '*'); } catch { /* frame unreachable */ }
+    try {
+      frame.contentWindow.postMessage({rkOptions: 'hello'}, '*');
+    } catch { /* frame unreachable */
+    }
     const path = framePath();
     if (path === null) {
-      // unreadable frame (file://): show the address we set, no history tracking
-      fileEl.textContent = frame.getAttribute('src') || '';
-      titleEl.textContent = 'otwórz przez serwer (http) – file:// blokuje odczyt ramki';
+      // unreadable frame (file://): no page info and no history tracking, only a hint
+      fileEl.textContent = 'Otwórz przez serwer (http) – file:// blokuje odczyt ramki';
+      chipEl.hidden = true;
       return;
     }
 
@@ -194,14 +261,17 @@
 
     backBtn.disabled = idx <= 0;
     fwdBtn.disabled = idx >= stack.length - 1;
-    fileEl.textContent = path;
-    titleEl.textContent = byFile[path] ? byFile[path].title : (path === HOME ? 'Lista demo' : '');
+    const entry = byFile[path];
+    fileEl.textContent = entry ? cleanTitle(entry.title) : (path === HOME ? 'Lista demo' : path); // an unknown file falls back to its path
+    chipEl.textContent = entry ? (LABELS[entry.vertical] || entry.vertical) : '';
+    chipEl.hidden = !entry;
     document.title = `Preview – ${path}`;
     refreshTheme(path);
     markCurrent(path);
     state.page = path;
     writeHash();
   }
+
   frame.addEventListener('load', onLoad);
 
   // --- Device, events window ---
@@ -220,15 +290,31 @@
   }
 
   document.querySelectorAll('.group[data-group="device"] button').forEach((b) => {
-    b.addEventListener('click', () => { state.device = b.getAttribute('data-v'); render(); }); // only resizes the frame
+    b.addEventListener('click', () => {
+      state.device = b.getAttribute('data-v');
+      render();
+    }); // only resizes the frame
   });
-  logBtn.addEventListener('click', () => { state.events = state.events === '1' ? '0' : '1'; render(); });
-  optsBtn.addEventListener('click', () => { state.opts = state.opts === '1' ? '0' : '1'; render(); });
+  logBtn.addEventListener('click', () => {
+    state.events = state.events === '1' ? '0' : '1';
+    render();
+  });
+  optsBtn.addEventListener('click', () => {
+    state.opts = state.opts === '1' ? '0' : '1';
+    render();
+  });
 
   // Reset: forget the session state of the demos (closed bar, timer start, ...) and reload the page
   $('reset').addEventListener('click', () => {
-    try { sessionStorage.clear(); } catch { /* storage unavailable */ }
-    try { frame.contentWindow.location.reload(); } catch { frame.src = frame.src; }
+    try {
+      sessionStorage.clear();
+    } catch { /* storage unavailable */
+    }
+    try {
+      frame.contentWindow.location.reload();
+    } catch {
+      frame.src = frame.src;
+    }
   });
 
   // --- Options window: sections described by core/options.js inside the frame (any widget, any field set) ---
@@ -244,12 +330,19 @@
     text.textContent = base.label || 'Standard';
     const cost = Number.isFinite(Number(base.rbh)) ? `${fmt(base.rbh)} RBH` : '';
     const input = document.createElement('input');
-    input.type = 'checkbox'; input.className = 'sw'; input.checked = true; input.disabled = true;
+    input.type = 'checkbox';
+    input.className = 'sw';
+    input.checked = true;
+    input.disabled = true;
     input.setAttribute('role', 'switch');
     input.setAttribute('aria-label', `${text.textContent} (zawsze włączone)`);
     wrap.title = 'Zawsze włączone';
     wrap.append(text);
-    if (cost) { const s = document.createElement('small'); s.textContent = cost; wrap.append(s); }
+    if (cost) {
+      const s = document.createElement('small');
+      s.textContent = cost;
+      wrap.append(s);
+    }
     wrap.append(input);
     return wrap;
   }
@@ -258,8 +351,14 @@
   function updateTotal() {
     let total = 0, any = false;
     sectionEls.forEach((sec) => {
-      if (sec.base) { total += sec.base; any = true; }
-      Object.entries(sec.costs).forEach(([k, cost]) => { any = true; if (sec.inputs[k] && sec.inputs[k].checked) total += cost; });
+      if (sec.base) {
+        total += sec.base;
+        any = true;
+      }
+      Object.entries(sec.costs).forEach(([k, cost]) => {
+        any = true;
+        if (sec.inputs[k] && sec.inputs[k].checked) total += cost;
+      });
     });
     optsTotal.hidden = !any;
     optsTotalValue.textContent = `${fmt(total)} RBH`;
@@ -273,7 +372,10 @@
   }
 
   const sendSet = (id, key, value) => {
-    try { frame.contentWindow.postMessage({ rkOptions: 'set', id, key, value }, '*'); } catch { /* frame unreachable */ }
+    try {
+      frame.contentWindow.postMessage({rkOptions: 'set', id, key, value}, '*');
+    } catch { /* frame unreachable */
+    }
   };
 
   function buildField(id, f, inputs) {
@@ -289,8 +391,11 @@
       (f.options || []).forEach((o) => input.append(new Option(o.label ?? o.value, o.value)));
     } else {
       input = document.createElement('input');
-      input.type = f.type === 'switch' ? 'checkbox' : f.type === 'number' ? 'number' : 'text';
-      if (f.type === 'switch') { input.className = 'sw'; input.setAttribute('role', 'switch'); }
+      input.type = f.type === 'switch' ? 'checkbox' : f.type === 'number' ? 'number' : f.type === 'datetime' ? 'datetime-local' : 'text';
+      if (f.type === 'switch') {
+        input.className = 'sw';
+        input.setAttribute('role', 'switch');
+      }
       if (f.placeholder) input.placeholder = f.placeholder;
       if (f.maxlength) input.maxLength = f.maxlength;
       if (f.min != null) input.min = f.min;
@@ -299,14 +404,18 @@
     input.setAttribute('aria-label', f.label || f.key);
     inputs[f.key] = input;
     setInputValue(input, f.type, f.value);
-    input.addEventListener(f.type === 'text' || f.type === 'number' ? 'input' : 'change', () => {
+    input.addEventListener(f.type === 'text' || f.type === 'number' || f.type === 'datetime' ? 'input' : 'change', () => {
       sendSet(id, f.key, f.type === 'switch' ? input.checked : input.value);
       updateTotal();
     });
     // switch: label, cost, [toggle on the right]; others: label [input]
     if (f.type === 'switch') {
       wrap.append(text);
-      if (cost) { const s = document.createElement('small'); s.textContent = cost; wrap.append(s); }
+      if (cost) {
+        const s = document.createElement('small');
+        s.textContent = cost;
+        wrap.append(s);
+      }
       wrap.append(input);
     } else wrap.append(text, input);
     return wrap;
@@ -326,7 +435,9 @@
     el.append(h);
     const inputs = {};
     if (msg.base && typeof msg.base === 'object') el.append(buildBase(msg.base));
-    msg.fields.forEach((f) => { if (f && f.key) el.append(buildField(msg.id, f, inputs)); });
+    msg.fields.forEach((f) => {
+      if (f && f.key) el.append(buildField(msg.id, f, inputs));
+    });
     optsBody.append(el);
     sectionEls.set(msg.id, {
       el, inputs,
@@ -341,7 +452,9 @@
   function showValues(msg) {
     const sec = sectionEls.get(msg.id);
     if (!sec) return;
-    Object.entries(msg.values || {}).forEach(([k, v]) => { if (sec.inputs[k]) setInputValue(sec.inputs[k], sec.types[k], v); });
+    Object.entries(msg.values || {}).forEach(([k, v]) => {
+      if (sec.inputs[k]) setInputValue(sec.inputs[k], sec.types[k], v);
+    });
     updateTotal();
   }
 
