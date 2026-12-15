@@ -25,7 +25,8 @@
       "pageDescription": "Demo ramki „Oferta tygodnia” na stronie głównej sklepu – wersja desktop i mobile.",
       "title": "Oferta tygodnia",
       "campaignId": "demo-deal-of-the-week",
-      "pick": ["NH10597"]
+      "pick": ["NH10597"],
+      "mockProducts": ["NH10264", "NH10004", "NH10432", "NH10595", "NH10758", "NH10895"]
     }
   ]
 }
