@@ -10,10 +10,22 @@
       "pageTitle": "Ostatnio oglądane – strona główna | Demo ROI",
       "pageDescription": "Demo ramki rekomendacyjnej „Ostatnio oglądane” na stronie głównej sklepu – wersja desktop i mobile.",
       "title": "Ostatnio oglądane",
+      "campaignId": "demo-last-seen",
       "pick": ["NH10264", "NH10004", "NH10432", "NH10597", "NH10595", "NH10758", "NH10895", "NH10936"],
       "autoplay": false,
       "autoplayMs": 5000,
       "step": "card"
+    },
+    {
+      "vertical": "home",
+      "widget": "hot-product",
+      "slot": "deal",
+      "frameLabel": "Scenariusz ROI · Oferta tygodnia na stronie głównej",
+      "pageTitle": "Oferta tygodnia – strona główna | Demo ROI",
+      "pageDescription": "Demo ramki „Oferta tygodnia” na stronie głównej sklepu – wersja desktop i mobile.",
+      "title": "Oferta tygodnia",
+      "campaignId": "demo-deal-of-the-week",
+      "pick": ["NH10597"]
     }
   ]
 }

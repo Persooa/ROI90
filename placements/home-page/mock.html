@@ -1,7 +1,8 @@
 <!-- =====================================================================
      Mock: shop home page
      Grey skeleton .roi-bg = page context; ROI frame + highlight from core/presentation.css.
-     Slots: frameLabel, widget – in double braces
+     Widget slots (written in double braces below): main = full-width module, deal = framed card next to skeleton products.
+     A build picks one slot with "slot" in config.json; the others stay empty. No ROI frame markup is needed here.
      ===================================================================== -->
 <style>
   /* Mock styles – --roi-* variables only */
@@ -25,6 +26,12 @@
   .mk-prod .t { height: 10px; margin-top: 10px; width: 80%; }
   .mk-prod .p { height: 12px; margin-top: 8px; width: 40%; }
   .mk-banner { height: 120px; margin-top: 40px; }
+  /* Deal row: framed card (slot deal) + skeleton products next to it. Hidden when the slot is empty (other builds). */
+  .mk-deal { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 20px; }
+  .mk-deal:not(:has(.roi-frame)) { display: none; }
+  .mk-deal__sk .mk-h { margin-inline: auto; }
+  .mk-deal__sk .mk-grid { grid-template-columns: repeat(2, 1fr); }
+  .mk-deal__sk .mk-prod:nth-child(n+5) { display: none; }   /* mobile: 2 x 2 */
   .mk-foot { margin-top: 40px; padding: 32px var(--roi-gutter); background: var(--roi-skeleton-surface); }
   .mk-foot__in { max-width: var(--roi-max-width); margin: 0 auto; display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
   .mk-foot .sk { height: 10px; margin-bottom: 10px; }
@@ -33,6 +40,11 @@
     .mk-cats { grid-template-columns: repeat(6, 1fr); }
     .mk-grid { grid-template-columns: repeat(4, 1fr); }
     .mk-foot__in { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (min-width: 768px) {
+    .mk-deal { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: start; }
+    .mk-deal__sk .mk-grid { grid-template-columns: repeat(3, 1fr); }
+    .mk-deal__sk .mk-prod:nth-child(n+5) { display: block; }   /* desktop: 3 x 2 */
   }
   @media (min-width: 1024px) {
     .mk-nav { display: flex; }
@@ -63,6 +75,22 @@
   </div>
 
   {{slot:main}}
+
+  <!-- Deal row: the card is in the slot (ROI frame added by the build), the skeletons stay outside the frame -->
+  <div class="mk-deal">
+    <div class="mk-deal__slot">{{slot:deal}}</div>
+    <div class="mk-deal__sk roi-bg" aria-hidden="true">
+      <div class="sk mk-h"></div>
+      <div class="mk-grid">
+        <div class="mk-prod"><div class="sk img"></div><div class="sk t"></div><div class="sk p"></div></div>
+        <div class="mk-prod"><div class="sk img"></div><div class="sk t"></div><div class="sk p"></div></div>
+        <div class="mk-prod"><div class="sk img"></div><div class="sk t"></div><div class="sk p"></div></div>
+        <div class="mk-prod"><div class="sk img"></div><div class="sk t"></div><div class="sk p"></div></div>
+        <div class="mk-prod"><div class="sk img"></div><div class="sk t"></div><div class="sk p"></div></div>
+        <div class="mk-prod"><div class="sk img"></div><div class="sk t"></div><div class="sk p"></div></div>
+      </div>
+    </div>
+  </div>
 
   <div class="roi-bg" aria-hidden="true">
     <div class="sk mk-h"></div>

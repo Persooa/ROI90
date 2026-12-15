@@ -1,5 +1,6 @@
 {
   "title": "Kup także",
   "count": 1,
-  "ignoreUnusedVars": true
+  "ignoreUnusedVars": true,
+  "frame": "fit"
 }
