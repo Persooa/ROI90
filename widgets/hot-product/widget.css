@@ -1,0 +1,336 @@
+/* =====================================================================
+   widgets/deal-of-the-week/widget.css – framed offer box, Swiper layout, card
+   Theme variables only (fallbacks in case a theme lacks one). Scoped to .w-deal.
+   ===================================================================== */
+
+/* ---------- Box: hairline frame, the title sits on its top border ---------- */
+.w-deal .w-deal__box {
+  position: relative;
+  padding: calc(var(--space-4, 16px) * 2) var(--space-4, 16px) var(--space-4, 16px);
+  background: var(--color-bg, #fff);
+  border: 1px solid var(--color-border, #e3e3df);
+  border-radius: calc(var(--radius-card, 8px) * 3);
+}
+
+.w-deal .w-deal__title {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  max-width: calc(100% - var(--space-4, 16px) * 2);
+  margin: 0;
+  padding: 0 var(--space-4, 16px);
+  background: var(--color-bg, #fff);
+  color: var(--color-text, #23272b);
+  font-family: var(--font-heading, inherit);
+  font-size: var(--font-size-title, 24px);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform: translate(-50%, -50%);
+}
+
+.w-deal .w-deal__title::after {
+  display: none;
+}
+
+/* ---------- Swiper ---------- */
+/* A little room so focus rings and the button are not clipped by Swiper's overflow */
+.w-deal .swiper {
+  padding: 4px;
+  margin: -4px;
+}
+
+.w-deal .swiper-slide {
+  display: flex;
+  height: auto;
+}
+
+.w-deal .swiper-slide > .w-dcard {
+  flex: 1;
+  min-width: 0;
+}
+
+.w-deal .w-sw__arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: var(--arrow-size, 40px);
+  height: var(--arrow-size, 40px);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  box-shadow: var(--arrow-overlay-shadow);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: transform var(--transition-fast), opacity var(--transition-fast);
+}
+
+.w-deal .w-sw__arrow svg {
+  width: 20px;
+  height: 20px;
+}
+
+.w-deal .w-sw__arrow--prev {
+  left: calc(var(--arrow-size, 40px) / -2);
+}
+
+.w-deal .w-sw__arrow--next {
+  right: calc(var(--arrow-size, 40px) / -2);
+}
+
+.w-deal .w-sw__arrow:hover {
+  transform: translateY(-50%) scale(1.08);
+}
+
+.w-deal .w-sw__arrow:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.w-deal .w-sw__arrow.swiper-button-disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* no arrow towards a missing offer */
+.w-deal .w-sw__arrow.swiper-button-lock {
+  display: none;
+}
+
+/* a single offer */
+
+.w-deal .w-dots {
+  --swiper-pagination-bullet-width: 24px;
+  --swiper-pagination-bullet-height: 3px;
+  --swiper-pagination-bullet-border-radius: 0;
+  --swiper-pagination-bullet-horizontal-gap: 3px;
+  --swiper-pagination-bullet-inactive-color: var(--color-text);
+  --swiper-pagination-bullet-inactive-opacity: .25;
+  --swiper-pagination-color: var(--color-text);
+  position: static;
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-3, 12px);
+}
+
+.w-deal .w-dots.swiper-pagination-lock {
+  display: none;
+}
+
+/* ---------- Card (centred, same tokens as the product cards) ---------- */
+.w-deal .w-dcard {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+}
+
+.w-deal .w-dcard__link {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  color: inherit;
+  text-decoration: none;
+}
+
+.w-deal .w-dcard__link:focus-visible {
+  outline-offset: 2px;
+}
+
+.w-deal .w-dcard__media {
+  position: relative;
+  aspect-ratio: var(--image-ratio, 1);
+  overflow: hidden;
+  background: var(--color-bg, #f5f5f2);
+  border-radius: var(--radius-card, 8px);
+}
+
+.w-deal .w-dcard__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  transition: transform 300ms ease;
+}
+
+.w-deal .w-dcard__media.is-broken .w-dcard__img {
+  visibility: hidden;
+}
+
+/* Ribbons: top-left, stacked, slanted right edge (as on the product cards) */
+.w-deal .w-dcard__ribbons {
+  position: absolute;
+  top: var(--space-2, 8px);
+  left: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1, 4px);
+}
+
+.w-deal .w-dcard__ribbons[hidden] {
+  display: none;
+}
+
+.w-deal .w-dcard__ribbon {
+  padding: 2px calc(var(--space-2, 8px) + 8px) 2px var(--space-2, 8px);
+  font-size: var(--font-size-sm, 14px);
+  font-weight: 700;
+  line-height: 1.5;
+  text-transform: uppercase;
+  white-space: nowrap;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+.w-deal .w-dcard__ribbon--new {
+  background: var(--color-badge-new-bg);
+  color: var(--color-badge-new-text);
+}
+
+.w-deal .w-dcard__ribbon--sale {
+  background: var(--color-badge-sale-bg);
+  color: var(--color-badge-sale-text);
+}
+
+.w-deal .w-dcard__ribbon--bestseller {
+  background: var(--color-badge-best-bg);
+  color: var(--color-badge-best-text);
+}
+
+.w-deal .w-dcard__name {
+  margin: var(--space-3, 12px) 0 0;
+  font-size: var(--font-size-base, 16px);
+  font-weight: 700;
+  line-height: var(--line-height-base, 1.4);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  min-height: calc(2em * var(--line-height-base, 1.4));
+}
+
+.w-deal .w-dcard__price {
+  margin: auto 0 0;
+  padding-top: var(--space-2, 8px);
+  color: var(--color-text);
+  font-size: var(--font-size-price, 18px);
+  font-weight: var(--font-weight-price, 700);
+}
+
+.w-deal .w-dcard__price.is-sale {
+  color: var(--color-price-sale);
+}
+
+.w-deal .w-dcard__rows {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm, 14px);
+  line-height: 1.4;
+}
+
+.w-deal .w-dcard__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: var(--space-1, 4px);
+}
+
+.w-deal .w-dcard__row[hidden] {
+  display: none;
+}
+
+.w-deal .w-dcard__row dd {
+  margin: 0;
+}
+
+.w-deal .w-dcard__row s {
+  color: var(--color-price-old);
+}
+
+.w-deal .w-dcard__pct {
+  color: var(--color-price-sale);
+}
+
+.w-deal .w-dcard__pct[hidden] {
+  display: none;
+}
+
+/* Main action: accent colour, same as the carousel arrows and the cart button */
+.w-deal .w-dcard__cta {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin-top: var(--space-3, 12px);
+  padding: 0 var(--space-4, 16px);
+  border: 0;
+  border-radius: var(--radius-card, 8px);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font: 700 var(--font-size-base, 16px)/1 var(--font-body, inherit);
+  cursor: pointer;
+  transition: filter var(--transition-fast), transform .05s;
+}
+
+.w-deal .w-dcard__cta:hover {
+  filter: brightness(1.1);
+}
+
+.w-deal .w-dcard__cta:active {
+  transform: translateY(1px);
+}
+
+.w-deal .w-dcard__cta:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+/* Stock + countdown: centred lines under a hairline */
+.w-deal .w-dcard__meta {
+  margin: var(--space-3, 12px) 0 0;
+  padding-top: var(--space-3, 12px);
+  border-top: 1px solid var(--color-border, #e3e3df);
+  font-size: var(--font-size-base, 16px);
+}
+
+.w-deal .w-dcard__meta[hidden] {
+  display: none;
+}
+
+.w-deal .w-dcard__meta b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Both lines visible: the timer joins the stock block, no second hairline */
+.w-deal .w-dcard__meta:not([hidden]) + .w-dcard__meta {
+  margin-top: var(--space-1, 4px);
+  padding-top: 0;
+  border-top: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .w-deal .w-dcard__link:hover .w-dcard__img {
+    transform: scale(var(--image-hover-scale, 1.04));
+  }
+
+  .w-deal .w-dcard__link:hover .w-dcard__name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .w-deal .w-dcard__link:hover .w-dcard__img {
+    transform: none !important;
+  }
+}
