@@ -110,30 +110,107 @@
   text-overflow: ellipsis;
 }
 
-@media (min-width: 640px) {
-  .roi-frame {
-    padding: var(--space-5);
-  }
+/* Label with the "?" button (build adds .roi-frame__text + button inside the label): two separate tabs on the
+   highlight line – the title and, next to it, the button. The label itself only lays them out (no own background). */
+.roi-frame__label:has(.roi-frame__help) {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  padding: 0;
+  background: none;
+  overflow: visible;
 }
-
-/* Fitted frame (build entry / widget.json "frame": "fit"): only as wide as its content, small padding.
-   The label is absolutely positioned, so it cannot widen the frame; a hidden in-flow copy of it (from data-label)
-   keeps the frame at least as wide as the label, so the label is never cut off. Keep after the rules above. */
-.roi-frame--fit {
-  --roi-fit-pad: var(--space-3);
-  width: fit-content;
-  max-width: 100%;
-  padding: var(--roi-fit-pad);
+.roi-frame__text,
+.roi-frame__help {
+  background: var(--roi-accent);
+  border-radius: 4px 4px 0 0;
 }
-
-.roi-frame--fit::after {
-  content: attr(data-label);
-  display: block;
-  height: 0;
-  margin-inline: calc(-1 * var(--roi-fit-pad));              /* the frame padding is not part of the needed width */
-  padding-inline: calc(10px + var(--space-4));               /* label padding + its offset from the frame edges */
+.roi-frame__text {
+  min-width: 0;
+  padding: 4px 10px;
   overflow: hidden;
-  visibility: hidden;
-  font: 600 12px/1.3 "Segoe UI", system-ui, Arial, sans-serif; /* same as .roi-frame__label */
-  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.roi-frame__help {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 8px;
+  color: var(--roi-accent-text);
+  border: 0;
+  cursor: pointer;
+  transition: filter 120ms;
+}
+.roi-frame__help-icon {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  font: 700 12px/1 "Segoe UI", system-ui, Arial, sans-serif;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.roi-frame__help:hover { filter: brightness(1.15); }
+.roi-frame__help:focus-visible { outline: 2px solid var(--roi-accent); outline-offset: 2px; }
+
+/* "?" reserves room in a fitted frame (the hidden label copy must be as wide as text + gap + button) */
+.roi-frame--fit[data-has-help]::after {
+  padding-inline-end: calc(10px + var(--space-4) + 38px);
+}
+
+/* ---------- "Warunki wyświetlenia" popup (core/frame-help.js) ---------- */
+.roi-help {
+  position: fixed;
+  inset: 0;
+  z-index: 1200; /* above the widget popups and the cart drawer */
+  display: grid;
+  place-items: center;
+  padding: var(--space-4, 16px);
+  background: rgba(17, 24, 39, 0.5);
+  opacity: 0;
+  transition: opacity 160ms;
+}
+.roi-help[hidden] { display: none; }
+.roi-help.is-open { opacity: 1; }
+.roi-help__dialog {
+  width: 100%;
+  max-width: 480px;
+  max-height: 100%;
+  overflow: auto;
+  background: #fff;
+  color: #1f2937;
+  font-family: "Segoe UI", system-ui, Arial, sans-serif;
+  border-radius: 12px;
+  box-shadow: 0 24px 48px -12px rgba(17, 24, 39, 0.4);
+}
+.roi-help__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px 8px 20px;
+}
+.roi-help__title { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.3; }
+.roi-help__close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: 26px;
+  line-height: 1;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.roi-help__close:hover { background: #f3f4f6; }
+.roi-help__close:focus-visible { outline: 2px solid var(--roi-accent); outline-offset: 2px; }
+.roi-help__body { padding: 0 20px 20px; font-size: 15px; line-height: 1.55; }
+.roi-help__body p { margin: 0 0 10px; }
+.roi-help__body p:last-child { margin-bottom: 0; }
+.roi-help__body ul { margin: 0; padding-left: 20px; }
+.roi-help__body li + li { margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  .roi-help { transition: none; }
 }
