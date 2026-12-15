@@ -3,7 +3,8 @@
      Grey skeleton .roi-bg = page context; ROI frame + highlight from core/presentation.css.
      The anchor product (build entry "anchor") is shown for real: image, category, name, price.
      Without an anchor the product section is a skeleton (class no-anchor).
-     Slots in double braces: frameLabel, widget, anchorState, anchorName, anchorCategory,
+     Widget slots (build entry "slot" in config.json): below_title (between name and price), bottom (under the product section).
+     Other placeholders in double braces: anchorState, anchorName, anchorCategory,
      anchorImage, anchorPrice, anchorOldPrice, anchorDiscount
      ===================================================================== -->
 <style>
@@ -644,6 +645,7 @@
       <div class="mk-info__real mk-a">
         <p class="mk-cat">{{anchorCategory}}</p>
         <h1 class="mk-name">{{anchorName}}</h1>
+        {{slot:below_title}}
         <p class="mk-price-row">
           <span class="mk-price">{{anchorPrice}}</span>
           <s class="mk-old">{{anchorOldPrice}}</s>
