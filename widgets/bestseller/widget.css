@@ -1,5 +1,5 @@
 /* =====================================================================
-   widgets/bestseller/widget.css – heading, category tabs, overlay arrows, product card
+   widgets/bestseller/widget.css – heading, category tabs, Swiper layout, overlay arrows, product card
    Card styles copied from widgets/cart-reco (4th card copy – no shared card mechanism).
    Theme variables only. Scoped to .w-bestseller (overrides of core/base.css).
    ===================================================================== */
@@ -13,30 +13,60 @@
 .w-bestseller .w-title::after { display: none; }
 .w-bestseller .w-subtitle { margin-top: calc(-1 * var(--space-2)); text-align: left; }
 
-/* ---------- Arrows: round buttons overlaid on the carousel edges ---------- */
-.w-bestseller .w-carousel__arrow {
+/* ---------- Swiper: layout, arrows overlaid on the edges, mobile dashes ---------- */
+.w-bestseller .w-sw { position: relative; }
+/* Room for the card hover lift and shadow inside Swiper's clipping box */
+.w-bestseller .swiper { padding: var(--space-2) var(--space-1) var(--space-3); margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-1)) calc(-1 * var(--space-3)); }
+.w-bestseller .swiper-slide { display: flex; height: auto; }   /* equal card heights */
+.w-bestseller .swiper-slide > .w-card { flex: 1; min-width: 0; }
+
+.w-bestseller .w-sw__arrow {
   position: absolute;
   top: 50%;
   z-index: 3;
+  display: grid;
+  place-items: center;
+  width: var(--arrow-size, 40px);
+  height: var(--arrow-size, 40px);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
   background: var(--color-accent);
   color: var(--color-accent-contrast);
-  border: 0;
   box-shadow: var(--arrow-overlay-shadow);
+  cursor: pointer;
   transform: translateY(-50%);
-  transition: transform var(--transition-fast);
+  transition: transform var(--transition-fast), opacity var(--transition-fast);
 }
-.w-bestseller .w-carousel__arrow svg { width: 20px; height: 20px; }
-.w-bestseller .w-carousel__arrow--prev { left: calc(var(--arrow-size) / -2); }
-.w-bestseller .w-carousel__arrow--next { right: calc(var(--arrow-size) / -2); }
-.w-bestseller .w-carousel__arrow:hover {
-  color: var(--color-accent-contrast);
-  transform: translateY(-50%) scale(1.08);
+.w-bestseller .w-sw__arrow svg { width: 20px; height: 20px; }
+.w-bestseller .w-sw__arrow--prev { left: calc(var(--arrow-size, 40px) / -2); }
+.w-bestseller .w-sw__arrow--next { right: calc(var(--arrow-size, 40px) / -2); }
+.w-bestseller .w-sw__arrow:hover { transform: translateY(-50%) scale(1.08); }
+.w-bestseller .w-sw__arrow:focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; }
+.w-bestseller .w-sw__arrow.swiper-button-lock { display: none; }   /* all cards fit */
+
+/* Dashes under the carousel – mobile only (arrows are hidden there) */
+.w-bestseller .w-dots {
+  --swiper-pagination-bullet-width: 24px;
+  --swiper-pagination-bullet-height: 3px;
+  --swiper-pagination-bullet-border-radius: 0;
+  --swiper-pagination-bullet-horizontal-gap: 3px;
+  --swiper-pagination-bullet-inactive-color: var(--color-text);
+  --swiper-pagination-bullet-inactive-opacity: .25;
+  --swiper-pagination-color: var(--color-text);
+  position: static;
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-3);
 }
+.w-bestseller .w-dots.swiper-pagination-lock { display: none; }
 
 @media (min-width: 640px) {
-  /* arrows are absolutely positioned, so the viewport takes the full width */
-  .w-bestseller .w-carousel { grid-template-columns: minmax(0, 1fr); }
   .w-bestseller .w-dots { display: none; }
+}
+@media (max-width: 639px) {
+  /* touch screens: arrows would cover the cards */
+  .w-bestseller .w-sw__arrow { display: none; }
 }
 
 /* ---------- Card ---------- */

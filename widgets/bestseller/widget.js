@@ -7,16 +7,16 @@
      it is: bestsellers first, in `pick` order.
    - tabs: "Wszystkie" + texts.tabs [{ key: categoryL1, label, categories: [categoryL2…] }]
      (normalized products carry only `category` = categoryL2), texts.perTab products each.
-   Switching a tab renders a fresh panel and a new Carousel, which starts on the first card
-   without reporting a carousel event.
+   Switching a tab renders a fresh panel and a new Swiper (the old one is destroyed), which starts
+   on the first card without reporting a carousel event.
    Cards have no basket controls – a click anywhere on the card is a product click.
-   Requires core/tracker.js and core/carousel.js – the build inserts them earlier.
+   Requires core/tracker.js (the build inserts it earlier) and Swiper (bundle loaded by widget.html).
    The script sits at the end of <body>, so the DOM is already ready.
    ===================================================================== */
 (() => {
   'use strict';
 
-  const { track, tracker, Carousel } = window.ROI;
+  const { track, tracker } = window.ROI;
   const cfg = window.ROI_CONFIG;
   const products = window.ROI_PRODUCTS;
   const texts = cfg.texts;
@@ -75,8 +75,8 @@
   // --- Card render ---
   const template = document.getElementById('w-product-card');
 
-  // index = position in the tab (0-based), total = number of cards in the tab
-  const renderCard = (p, index, total) => {
+  // index = position in the tab (0-based)
+  const renderCard = (p, index) => {
     const card = template.content.firstElementChild.cloneNode(true);
     const slot = (name) => card.querySelector(`[data-slot="${name}"]`);
     const media = slot('media');
@@ -144,13 +144,11 @@
       slot('rowLowest').hidden = false;
     }
 
-    const item = document.createElement('div');
-    item.className = 'w-carousel__item';
-    item.setAttribute('role', 'group');
-    item.setAttribute('aria-roledescription', 'slajd');
-    item.setAttribute('aria-label', `${index + 1} / ${total}`);
-    item.append(card);
-    return item;
+    // Swiper's a11y module adds role, roledescription and the "n / total" label to each slide
+    const slide = document.createElement('div');
+    slide.className = 'swiper-slide';
+    slide.append(card);
+    return slide;
   };
 
   // --- Init ---
@@ -181,8 +179,25 @@
     prev: 'carousel_prev',
     swipe: 'carousel_swipe',
     dot: 'carousel_dot',
+    keyboard: 'carousel_keyboard',
     autoplay: 'carousel_autoplay'
   };
+
+  // Cards per view by viewport width (Swiper breakpoints). Fractions show a peek of the next card.
+  const BREAKPOINTS = {
+    0: { slidesPerView: 1.4, spaceBetween: 12 },
+    480: { slidesPerView: 2.2, spaceBetween: 12 },
+    768: { slidesPerView: 3, spaceBetween: 16 },
+    1024: { slidesPerView: 4, spaceBetween: 16 },
+    1200: { slidesPerView: 5, spaceBetween: 16 }
+  };
+
+  // What moved the carousel: the user action sets `source` just before Swiper reacts (same task for clicks and keys,
+  // until touchEnd for swipes); anything else is autoplay. The keyboard listener is registered once, before any
+  // Swiper creates its own, so it runs first.
+  let source = null;
+  const mark = (name) => { source = name; setTimeout(() => { source = null; }, 0); };
+  document.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') mark('keyboard'); });
 
   const buttons = tabs.map((tab, i) => {
     const btn = document.createElement('button');
@@ -199,35 +214,62 @@
   });
 
   /**
-   * Panel of tab `i`: a fresh clone of the panel template with its cards and a new Carousel
-   * (it starts on the first card and reports nothing). The old panel is removed with its
-   * carousel; its callbacks are ignored from then on (`current` check).
+   * Panel of tab `i`: a fresh clone of the panel template with its cards and a new Swiper
+   * (it starts on the first card and reports nothing). The old panel is removed together with
+   * its Swiper, which is destroyed first (document key handler, autoplay timer, observers).
    */
   let active = 0;
-  let current = null; // { tab, carousel }
+  let current = null; // { tab, swiper }
   const renderPanel = (i) => {
     const tab = tabs[i];
     const panel = panelTemplate.content.firstElementChild.cloneNode(true);
     panel.id = panelId;
     panel.dataset.tab = tab.key;
     panel.setAttribute('aria-labelledby', tabId(i));
-    const viewport = panel.querySelector('[data-carousel-viewport]');
-    viewport.setAttribute('aria-label', t('carouselLabel', { tab: tab.label }));
-    viewport.append(...tab.items.map((p, index) => renderCard(p, index, tab.items.length)));
-    panelsEl.replaceChildren(panel);
+    const swiperEl = panel.querySelector('[data-sw]');
+    swiperEl.querySelector('.swiper-wrapper').append(...tab.items.map(renderCard));
 
-    const view = { tab, carousel: null };
-    view.carousel = Carousel(panel.querySelector('[data-carousel]'), {
-      step: cfg.step,
-      autoplay: cfg.autoplay,
-      autoplayMs: cfg.autoplayMs,
-      labels: { dot: (n, total) => t('dot', { i: n + 1, n: total }) },
-      onChange: (index, source) => {
-        if (current !== view) return; // a removed panel
-        track(EVENT_BY_SOURCE[source], { product_id: tab.items[index].id, position: index + 1, tab: tab.key });
+    if (current) current.swiper.destroy(true, false);
+    panelsEl.replaceChildren(panel); // Swiper needs the panel in the DOM to measure it
+
+    const prevEl = panel.querySelector('[data-sw-prev]');
+    const nextEl = panel.querySelector('[data-sw-next]');
+    const dotsEl = panel.querySelector('[data-sw-dots]');
+    // Registered before Swiper creates its own handlers, so they run first
+    prevEl.addEventListener('click', () => mark('prev'));
+    nextEl.addEventListener('click', () => mark('next'));
+    dotsEl.addEventListener('click', () => mark('dot'));
+
+    const swiper = new window.Swiper(swiperEl, {
+      breakpoints: BREAKPOINTS,
+      slidesPerGroup: cfg.step === 'card' ? 1 : undefined,
+      slidesPerGroupAuto: cfg.step !== 'card',      // any other step = a whole page per move
+      rewind: true,                                 // after the last card the arrow goes back to the first
+      grabCursor: true,
+      watchOverflow: true,                          // everything fits = arrows and dashes hide (.swiper-*-lock)
+      keyboard: { enabled: true, onlyInViewport: true },
+      navigation: { prevEl, nextEl },
+      pagination: { el: dotsEl, clickable: true },
+      autoplay: cfg.autoplay ? { delay: cfg.autoplayMs || 5000, disableOnInteraction: false, pauseOnMouseEnter: true } : false,
+      a11y: {
+        containerMessage: t('carouselLabel', { tab: tab.label }),
+        prevSlideMessage: t('prev'),
+        nextSlideMessage: t('next'),
+        paginationBulletMessage: t('dot', { i: '{{index}}', n: tab.items.length }),
+        slideLabelMessage: '{{index}} / {{slidesLength}}',
+        containerRoleDescriptionMessage: 'karuzela',
+        itemRoleDescriptionMessage: 'slajd'
+      },
+      on: {
+        touchStart: () => { source = 'swipe'; },
+        touchEnd: () => setTimeout(() => { source = null; }, 0),
+        slideChange: (s) => {
+          const name = source || (cfg.autoplay ? 'autoplay' : 'swipe');
+          track(EVENT_BY_SOURCE[name], { product_id: tab.items[s.activeIndex].id, position: s.activeIndex + 1, tab: tab.key });
+        }
       }
     });
-    current = view;
+    current = { tab, swiper };
   };
 
   // --- Tabs ---
@@ -277,8 +319,8 @@
   // --- Product click ---
   const byId = new Map(products.map((p) => [p.id, p]));
 
-  // Click delegation on the panel container (survives panel swaps); clone clicks are
-  // forwarded by carousel.js
+  // Click delegation on the panel container (survives panel swaps). Swiper itself ignores
+  // clicks that end a drag.
   panelsEl.addEventListener('click', (e) => {
     const link = e.target.closest('[data-slot="link"]');
     if (!link) return;
@@ -296,7 +338,7 @@
 
   // widget_view – once, when at least 50% of the widget is visible
   tracker.observeOnce(root, () => {
-    const index = current.carousel.index;
+    const index = current.swiper.activeIndex;
     track('widget_view', {
       product_id: current.tab.items[index].id,
       position: index + 1,
