@@ -15,6 +15,17 @@
       "autoplay": false,
       "autoplayMs": 5000,
       "step": "card"
+    },
+    {
+      "vertical": "home",
+      "widget": "hot-product",
+      "slot": "deal",
+      "frameLabel": "Scenariusz ROI · Oferta tygodnia na stronie głównej",
+      "pageTitle": "Oferta tygodnia – strona główna | Demo ROI",
+      "pageDescription": "Demo ramki „Oferta tygodnia” na stronie głównej sklepu – wersja desktop i mobile.",
+      "title": "Oferta tygodnia",
+      "campaignId": "demo-deal-of-the-week",
+      "pick": ["NH10597"]
     }
   ]
 }

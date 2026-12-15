@@ -318,13 +318,14 @@ function mockVars(mockTpl, vars) {
 // using {{frameLabel}} + {{widget}} directly.
 const slotNames = (tpl) => [...new Set([...tpl.matchAll(/\{\{slot:(\w+)\}\}/g)].map((m) => m[1]))];
 
-const frameHtml = (label, widgetHtml) =>
-  `<div class="roi-frame">\n  <span class="roi-frame__label">${label}</span>\n  ${widgetHtml}\n</div>`;
+// fit = "frame": "fit" – the frame wraps its content instead of stretching (core/presentation.css .roi-frame--fit)
+const frameHtml = (label, widgetHtml, fit) =>
+  `<div class="roi-frame${fit ? ' roi-frame--fit' : ''}"${fit ? ` data-label="${label}"` : ''}>\n  <span class="roi-frame__label">${label}</span>\n  ${widgetHtml}\n</div>`;
 
-function slotVars(slots, chosen, label, widgetHtml, where) {
+function slotVars(slots, chosen, label, widgetHtml, where, fit) {
   if (!chosen) throw new Error(`mock ma sloty (${slots.join(', ')}) – dodaj "slot" do wpisu w config.json (slot missing)`);
   if (!slots.includes(chosen)) throw new Error(`${where} nie ma slotu "${chosen}" – dostępne: ${slots.join(', ')} (unknown slot)`);
-  return Object.fromEntries(slots.map((name) => [`slot:${name}`, name === chosen ? frameHtml(label, widgetHtml) : '']));
+  return Object.fromEntries(slots.map((name) => [`slot:${name}`, name === chosen ? frameHtml(label, widgetHtml, fit) : '']));
 }
 
 // --- Single build -----------------------------------------------------
@@ -335,7 +336,12 @@ function buildOne(placementCfg, entry) {
   if (!fs.existsSync(path.join(widgetDir, 'widget.html'))) throw new Error(`brak widgets/${widget}/widget.html`);
 
   const defaults = readJson(path.join(widgetDir, 'widget.json')) || {};
-  const settings = { ...defaults, ...entry, texts: { ...(defaults.texts || {}), ...(entry.texts || {}) } };
+  // `params`: free widget parameters (widget.json defaults + build entry), passed to the page as ROI_CONFIG.params
+  const settings = {
+    ...defaults, ...entry,
+    texts: { ...(defaults.texts || {}), ...(entry.texts || {}) },
+    params: { ...(defaults.params || {}), ...(entry.params || {}) }
+  };
   const count = settings.count || 8;
 
   const catalog = loadCatalog(vertical);
@@ -367,7 +373,7 @@ function buildOne(placementCfg, entry) {
   const slots = slotNames(mockTpl);
   const mockHtml = fill(mockTpl, {
     ...(slots.length
-      ? slotVars(slots, settings.slot, escapeHtml(settings.frameLabel || ''), widgetHtml, `placements/${placement}/mock.html`)
+      ? slotVars(slots, settings.slot, escapeHtml(settings.frameLabel || ''), widgetHtml, `placements/${placement}/mock.html`, settings.frame === 'fit')
       : { frameLabel: escapeHtml(settings.frameLabel || ''), widget: widgetHtml }),
     ...mockVars(mockTpl, { ...anchorVars(anchor && normalizeProduct(anchor)), ...cartVars(cartInit) })
   }, `placements/${placement}/mock.html`);
@@ -410,6 +416,7 @@ function buildOne(placementCfg, entry) {
     autoplay: !!settings.autoplay,
     autoplayMs: settings.autoplayMs,
     campaignId: settings.campaignId || null,
+    params: settings.params,
     crossSell: !!settings.crossSell, // add-to-cart: show the cross-sell carousel (from the picked products) in the cart drawer
     variants: settings.variants || null, // add-to-cart: variant groups [{ key, label, type: 'swatch'|'chip', values }] (widget.json default)
     texts

@@ -1,0 +1,29 @@
+{
+  "type": "hot-product",
+  "count": 1,
+  "title": "Oferta tygodnia",
+  "step": "card",
+  "ignoreUnusedVars": true,
+  "texts": {
+    "prev": "Poprzednia oferta",
+    "next": "Następna oferta",
+    "dots": "Wybierz ofertę",
+    "dot": "Oferta {i} z {n}",
+    "productToast": "Przejście do karty produktu",
+    "ctaToast": "Przejście do wyboru opcji",
+    "badgeNew": "Nowość",
+    "badgeBestseller": "Bestseller",
+    "labelSuggested": "Cena sugerowana:",
+    "labelLowest": "Najniższa cena:",
+    "pricePrefix": "Cena:",
+    "cta": "Wybierz opcję",
+    "stockLabel": "Pozostało:",
+    "stockUnits": [
+      "sztuka",
+      "sztuki",
+      "sztuk"
+    ],
+    "timerLabel": "Do końca oferty:",
+    "dayShort": "d"
+  }
+}
