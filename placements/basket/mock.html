@@ -196,12 +196,17 @@
   }
 
   /* Reserved room for --mk-reserved rows, so adding a product doesn't push the frame down.
-     The free part stays empty; above the limit the list simply grows. */
+     The free part stays empty; above the limit the list scrolls and the frame stays in place. */
   .mk-rowsbox {
     --mk-reserved: 3;
     --mk-row-height: 167px; /* fits a two-line name */
-    min-height: calc(var(--mk-reserved) * var(--mk-row-height) + 1px);
+    --mk-box-height: calc(var(--mk-reserved) * var(--mk-row-height) + 1px);
+    min-height: var(--mk-box-height);
+    max-height: var(--mk-box-height);
     margin-top: 16px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border) transparent;
   }
 
   /* Basket rows (real data) */
@@ -865,6 +870,7 @@
       };
 
       const list = root.querySelector('[data-mk-cart-list]');
+      const box = list.closest('.mk-rowsbox');
       const template = document.getElementById('mk-cart-row');
       const live = root.querySelector('[data-mk-live]');
       const title = document.querySelector('[data-mk-title]');
@@ -982,16 +988,22 @@
         list.querySelectorAll('.mk-row[data-product-id]').forEach((row) => {
           if (!cart.qty(row.dataset.productId)) leave(row);
         });
+        let added = false;
         for (const {productId, qty} of cart.items()) {
           const p = cart.product(productId);
           let row = rowOf(productId);
           if (!row) {
             row = createRow(p);
             list.append(row);
-            if (change) row.classList.add('is-new');
+            if (change) {
+              row.classList.add('is-new');
+              added = true;
+            }
           }
           fillRow(row, p, qty);
         }
+        // a new product goes last – scroll only the list (not the page) so it's visible
+        if (added) box.scrollTo({top: box.scrollHeight, behavior: reducedMotion.matches ? 'auto' : 'smooth'});
         renderSummary();
         applyState();
       };
