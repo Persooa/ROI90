@@ -115,3 +115,25 @@
     padding: var(--space-5);
   }
 }
+
+/* Fitted frame (build entry / widget.json "frame": "fit"): only as wide as its content, small padding.
+   The label is absolutely positioned, so it cannot widen the frame; a hidden in-flow copy of it (from data-label)
+   keeps the frame at least as wide as the label, so the label is never cut off. Keep after the rules above. */
+.roi-frame--fit {
+  --roi-fit-pad: var(--space-3);
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--roi-fit-pad);
+}
+
+.roi-frame--fit::after {
+  content: attr(data-label);
+  display: block;
+  height: 0;
+  margin-inline: calc(-1 * var(--roi-fit-pad));              /* the frame padding is not part of the needed width */
+  padding-inline: calc(10px + var(--space-4));               /* label padding + its offset from the frame edges */
+  overflow: hidden;
+  visibility: hidden;
+  font: 600 12px/1.3 "Segoe UI", system-ui, Arial, sans-serif; /* same as .roi-frame__label */
+  white-space: nowrap;
+}
