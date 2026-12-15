@@ -1,17 +1,29 @@
 <!-- Add to cart: CTA button + mini cart drawer (the drawer is moved to <body> by widget.js).
      Product data is read from the page: elements with data-roi-product="name|price|old-price|discount|image". -->
+<!-- Cross-sell carousel in the drawer uses Swiper (CDN); it runs before widget.js, which is inlined at the end of <body>. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
+<script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
 <div class="rk-atc" id="{{widgetId}}" data-rk-atc>
+  <!-- Variants on the page (option "Wyświetlanie wariantów"); groups come from the build entry "variants" (widget.json default) -->
+  <div class="rk-atc__variants" data-atc-variants hidden></div>
+  <p class="rk-atc__variants-err" data-atc-variants-err role="alert" hidden></p>
   <button type="button" class="rk-atc__btn" data-rk-atc-btn>Dodaj do koszyka</button>
 
   <div class="rk-atc__drawer" data-rk-atc-drawer hidden>
     <aside class="rk-atc__panel" data-popup-dialog aria-labelledby="{{widgetId}}-title">
       <header class="rk-atc__head">
-        <h2 class="rk-atc__title" id="{{widgetId}}-title">Koszyk (<span data-atc-count>0</span>)</h2>
-        <button type="button" class="rk-atc__x" data-popup-close aria-label="Zamknij koszyk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <h2 class="rk-atc__title" id="{{widgetId}}-title">Koszyk (<span data-atc-count>0</span>)
+        </h2>
+        <button type="button" class="rk-atc__x" data-popup-close aria-label="Zamknij koszyk">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
       </header>
       <div class="rk-atc__body">
         <div class="rk-atc__alert rk-atc__alert--ok" role="status" data-atc-added hidden>
-          <span class="rk-atc__alert-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+          <span class="rk-atc__alert-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path
+            d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
           <span class="rk-atc__alert-txt">Produkt został pomyślnie dodany do koszyka.</span>
         </div>
         <div class="rk-atc__alert rk-atc__alert--info">
@@ -20,6 +32,13 @@
         </div>
         <div data-atc-items></div>
         <p class="rk-atc__empty" data-atc-empty hidden>Twój koszyk jest pusty.</p>
+        <!-- Cross-sell: complementary products on sale (build entry "crossSell": true); filled by widget.js -->
+        <section class="rk-atc__xs" data-atc-xs aria-labelledby="{{widgetId}}-xs-title" hidden>
+          <h3 class="rk-atc__xs-title" id="{{widgetId}}-xs-title">{{title}}</h3>
+          <div class="swiper" data-atc-xs-sw>
+            <div class="swiper-wrapper"></div>
+          </div>
+        </section>
       </div>
       <footer class="rk-atc__foot">
         <div class="rk-atc__row"><span>Suma częściowa</span><b data-atc-total>0,00 zł</b></div>
@@ -27,5 +46,31 @@
         <button type="button" class="rk-atc__go" data-atc-checkout>Przejdź do kasy</button>
       </footer>
     </aside>
+  </div>
+
+  <!-- Variant picker (option "Wybór wariantu przy dodaniu"); moved to <body> by widget.js, like the drawer -->
+  <div class="rk-atc__modal" data-rk-atc-modal hidden>
+    <div class="rk-atc__dialog" data-popup-dialog aria-labelledby="{{widgetId}}-vm-title">
+      <header class="rk-atc__head">
+        <h2 class="rk-atc__title" id="{{widgetId}}-vm-title">Wybierz wariant</h2>
+        <button type="button" class="rk-atc__x" data-popup-close aria-label="Zamknij">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </header>
+      <div class="rk-atc__vm-body">
+        <div class="rk-atc__vm-product">
+          <div class="rk-atc__img" data-vm-img role="img"></div>
+          <div><p class="rk-atc__name" data-vm-name></p><span class="rk-atc__price"
+                                                              data-vm-price></span></div>
+        </div>
+        <div data-vm-groups></div>
+        <p class="rk-atc__variants-err" data-vm-err role="alert" hidden></p>
+      </div>
+      <footer class="rk-atc__foot">
+        <button type="button" class="rk-atc__go" data-vm-confirm>Dodaj do koszyka</button>
+      </footer>
+    </div>
   </div>
 </div>
