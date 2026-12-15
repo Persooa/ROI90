@@ -336,7 +336,12 @@ function buildOne(placementCfg, entry) {
   if (!fs.existsSync(path.join(widgetDir, 'widget.html'))) throw new Error(`brak widgets/${widget}/widget.html`);
 
   const defaults = readJson(path.join(widgetDir, 'widget.json')) || {};
-  const settings = { ...defaults, ...entry, texts: { ...(defaults.texts || {}), ...(entry.texts || {}) } };
+  // `params`: free widget parameters (widget.json defaults + build entry), passed to the page as ROI_CONFIG.params
+  const settings = {
+    ...defaults, ...entry,
+    texts: { ...(defaults.texts || {}), ...(entry.texts || {}) },
+    params: { ...(defaults.params || {}), ...(entry.params || {}) }
+  };
   const count = settings.count || 8;
 
   const catalog = loadCatalog(vertical);
@@ -411,6 +416,7 @@ function buildOne(placementCfg, entry) {
     autoplay: !!settings.autoplay,
     autoplayMs: settings.autoplayMs,
     campaignId: settings.campaignId || null,
+    params: settings.params,
     crossSell: !!settings.crossSell, // add-to-cart: show the cross-sell carousel (from the picked products) in the cart drawer
     variants: settings.variants || null, // add-to-cart: variant groups [{ key, label, type: 'swatch'|'chip', values }] (widget.json default)
     texts

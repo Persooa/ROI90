@@ -1,0 +1,10 @@
+{
+  "title": "Zapis na newsletter",
+  "count": 1,
+  "ignoreUnusedVars": true,
+  "params": {
+    "discount": 15,
+    "code": "NEWS15",
+    "fallbackPrice": 199
+  }
+}
