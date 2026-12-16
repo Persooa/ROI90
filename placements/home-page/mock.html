@@ -1,7 +1,8 @@
 <!-- =====================================================================
      Mock: shop home page
      Grey skeleton .roi-bg = page context; ROI frame + highlight from core/presentation.css.
-     Widget slots (written in double braces below): main = full-width module, deal = framed card next to skeleton products.
+     Widget slots (written in double braces below): main = full-width module, deal = framed card next to real product cards.
+     The cards come from build entry "mockProducts" in config.json (array of IDs, a number, or false = grey skeletons).
      A build picks one slot with "slot" in config.json; the others stay empty. No ROI frame markup is needed here.
      ===================================================================== -->
 <style>
@@ -26,6 +27,16 @@
   .mk-prod .t { height: 10px; margin-top: 10px; width: 80%; }
   .mk-prod .p { height: 12px; margin-top: 8px; width: 40%; }
   .mk-banner { height: 120px; margin-top: 40px; }
+  /* Real product cards next to the deal (page context, shop look: theme variables with fallbacks) */
+  .mk-prod--real { min-width: 0; }
+  .mk-prod__media { aspect-ratio: 1; overflow: hidden; background: var(--color-surface, #f6f6f4); border-radius: var(--radius-card, 6px); }
+  .mk-prod__media img { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+  .mk-prod__name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin: 10px 0 0;
+    color: var(--color-text, #222); font: 600 var(--font-size-base, 15px)/1.3 var(--font-body, system-ui, sans-serif); min-height: 2.6em; }
+  .mk-prod__price { margin: 6px 0 0; font-family: var(--font-body, system-ui, sans-serif); }
+  .mk-prod__now { color: var(--color-text, #222); font-size: var(--font-size-price, 16px); font-weight: var(--font-weight-price, 700); }
+  .mk-prod__now.is-sale { color: var(--color-price-sale, #b3261e); }
+  .mk-prod__old { color: var(--color-price-old, #777); font-size: var(--font-size-sm, 13px); }
   /* Deal row: framed card (slot deal) + skeleton products next to it. Hidden when the slot is empty (other builds). */
   .mk-deal { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 20px; }
   .mk-deal:not(:has(.roi-frame)) { display: none; }
@@ -82,12 +93,7 @@
     <div class="mk-deal__sk roi-bg" aria-hidden="true">
       <div class="sk mk-h"></div>
       <div class="mk-grid">
-        <div class="mk-prod"><div class="sk img"></div><div class="sk t"></div><div class="sk p"></div></div>
-        <div class="mk-prod"><div class="sk img"></div><div class="sk t"></div><div class="sk p"></div></div>
-        <div class="mk-prod"><div class="sk img"></div><div class="sk t"></div><div class="sk p"></div></div>
-        <div class="mk-prod"><div class="sk img"></div><div class="sk t"></div><div class="sk p"></div></div>
-        <div class="mk-prod"><div class="sk img"></div><div class="sk t"></div><div class="sk p"></div></div>
-        <div class="mk-prod"><div class="sk img"></div><div class="sk t"></div><div class="sk p"></div></div>
+        {{mockProducts}}
       </div>
     </div>
   </div>

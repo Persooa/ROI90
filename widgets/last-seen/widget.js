@@ -1,7 +1,7 @@
 /* =====================================================================
    widgets/last-seen/widget.js – "Last seen" widget
    Data: window.ROI_PRODUCTS (normalized by build.js), window.ROI_CONFIG.
-   Requires core/tracker.js, core/carousel.js and core/cart.js – the build inserts them earlier.
+   Requires core/tracker.js and core/cart.js (the build inserts them earlier) and Swiper (bundle loaded by widget.html).
    Basket controls (copied from widgets/bestseller) read and change the shared demo basket
    (ROI.cart); cart tracking (product.addToCart, product.removeFromCart, cart.status) is sent
    by core/cart.js.
@@ -14,7 +14,7 @@
 (() => {
   'use strict';
 
-  const { track, tracker, Carousel, cart, options } = window.ROI;
+  const { track, tracker, cart, options } = window.ROI;
   const cfg = window.ROI_CONFIG;
   const products = window.ROI_PRODUCTS;
   const texts = cfg.texts;
@@ -57,7 +57,7 @@
   };
 
   /**
-   * Basket controls of one card (original or clone), from the basket state:
+   * Basket controls of one card, from the basket state:
    * qty 0 → "Dodaj do koszyka"; just added → "Dodano ✓"; otherwise the stepper [ − qty + ].
    */
   const fillCart = (card, p, qty, isFlash) => {
@@ -173,19 +173,17 @@
     const card = template.content.firstElementChild.cloneNode(true);
     const media = card.querySelector('[data-slot="media"]');
 
-    card.dataset.baseId = p.id; // the recommended product; data-product-id = the variant shown (Carousel copies both to clones)
+    card.dataset.baseId = p.id; // the recommended product; data-product-id = the variant shown
     card.dataset.position = index + 1;
     card.querySelector('[data-slot="image"]').addEventListener('error', () => media.classList.add('is-broken'));
     renderSwatches(card, p);
     fillProduct(card, p);
 
-    const item = document.createElement('div');
-    item.className = 'w-carousel__item';
-    item.setAttribute('role', 'group');
-    item.setAttribute('aria-roledescription', 'slajd');
-    item.setAttribute('aria-label', `${index + 1} / ${products.length}`);
-    item.append(card);
-    return item;
+    // Swiper's a11y module adds role, roledescription and the "n / total" label to each slide
+    const slide = document.createElement('div');
+    slide.className = 'swiper-slide';
+    slide.append(card);
+    return slide;
   };
 
   // --- Init ---
@@ -203,24 +201,67 @@
     return;
   }
 
-  const viewport = root.querySelector('[data-carousel-viewport]');
-  viewport.append(...products.map(renderCard));
+  const swiperEl = root.querySelector('[data-sw]');
+  swiperEl.querySelector('.swiper-wrapper').append(...products.map(renderCard));
 
   const EVENT_BY_SOURCE = {
     next: 'carousel_next',
     prev: 'carousel_prev',
     swipe: 'carousel_swipe',
     dot: 'carousel_dot',
+    keyboard: 'carousel_keyboard',
     autoplay: 'carousel_autoplay'
   };
 
-  const carousel = Carousel(root.querySelector('[data-carousel]'), {
-    step: cfg.step,
-    autoplay: cfg.autoplay,
-    autoplayMs: cfg.autoplayMs,
-    labels: { dot: (i, n) => t('dot', { i: i + 1, n }) },
-    onChange: (index, source) => {
-      track(EVENT_BY_SOURCE[source], { product_id: products[index].id, position: index + 1 });
+  // Cards per view by viewport width (Swiper breakpoints). Fractions show a peek of the next card.
+  const BREAKPOINTS = {
+    0: { slidesPerView: 1.4, spaceBetween: 12 },
+    480: { slidesPerView: 2.2, spaceBetween: 12 },
+    768: { slidesPerView: 3, spaceBetween: 16 },
+    1024: { slidesPerView: 4, spaceBetween: 16 },
+    1200: { slidesPerView: 5, spaceBetween: 16 }
+  };
+
+  // What moved the carousel: the user action sets `source` just before Swiper reacts (same task for clicks and keys,
+  // until touchEnd for swipes); anything else is autoplay. These listeners are registered before Swiper creates
+  // its own, so they run first.
+  let source = null;
+  const mark = (name) => { source = name; setTimeout(() => { source = null; }, 0); };
+  const prevEl = root.querySelector('[data-sw-prev]');
+  const nextEl = root.querySelector('[data-sw-next]');
+  const dotsEl = root.querySelector('[data-sw-dots]');
+  prevEl.addEventListener('click', () => mark('prev'));
+  nextEl.addEventListener('click', () => mark('next'));
+  dotsEl.addEventListener('click', () => mark('dot'));
+  document.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') mark('keyboard'); });
+
+  const swiper = new window.Swiper(swiperEl, {
+    breakpoints: BREAKPOINTS,
+    slidesPerGroup: cfg.step === 'card' ? 1 : undefined,
+    slidesPerGroupAuto: cfg.step !== 'card',      // any other step = a whole page per move
+    rewind: true,                                 // after the last card the arrow goes back to the first
+    grabCursor: true,
+    watchOverflow: true,                          // everything fits = arrows and dashes hide (.swiper-*-lock)
+    keyboard: { enabled: true, onlyInViewport: true },
+    navigation: { prevEl, nextEl },
+    pagination: { el: dotsEl, clickable: true },
+    autoplay: cfg.autoplay ? { delay: cfg.autoplayMs || 5000, disableOnInteraction: false, pauseOnMouseEnter: true } : false,
+    a11y: {
+      containerMessage: root.querySelector('.w-title').textContent,
+      prevSlideMessage: t('prev'),
+      nextSlideMessage: t('next'),
+      paginationBulletMessage: t('dot', { i: '{{index}}', n: products.length }),
+      slideLabelMessage: '{{index}} / {{slidesLength}}',
+      containerRoleDescriptionMessage: 'karuzela',
+      itemRoleDescriptionMessage: 'slajd'
+    },
+    on: {
+      touchStart: () => { source = 'swipe'; },
+      touchEnd: () => setTimeout(() => { source = null; }, 0),
+      slideChange: (s) => {
+        const name = source || (cfg.autoplay ? 'autoplay' : 'swipe');
+        track(EVENT_BY_SOURCE[name], { product_id: products[s.activeIndex].id, position: s.activeIndex + 1 });
+      }
     }
   });
 
@@ -229,7 +270,7 @@
   const byId = new Map(products.flatMap((p) => [...(p.variants || []).map((v) => [v.id, v]), [p.id, p]]));
 
   /**
-   * Sync the original card and its clones with the basket (like the wishlist below).
+   * Sync the card with the basket.
    * If the focused control disappears or gets disabled, focus moves to its counterpart.
    */
   const syncCard = (id) => {
@@ -241,17 +282,17 @@
       flashing.delete(id);
     }
     const active = document.activeElement;
-    const cards = viewport.querySelectorAll(`.w-card[data-product-id="${CSS.escape(id)}"]`);
+    const cards = root.querySelectorAll(`.w-card[data-product-id="${CSS.escape(id)}"]`);
     cards.forEach((card) => fillCart(card, p, qty, flashing.has(id)));
 
     const card = active && active.closest && active.closest('.w-card');
-    if (!card || card.dataset.productId !== id || !viewport.contains(card)) return;
+    if (!card || card.dataset.productId !== id || !root.contains(card)) return;
     if (!active.closest('[hidden]') && !active.disabled) return;
     const target = !qty ? 'cartAdd' : active.dataset.slot === 'inc' && qty >= cart.max ? 'dec' : 'inc';
     card.querySelector(`[data-slot="${target}"]`).focus();
   };
 
-  // Every basket change – from this widget or from the basket itself – updates the cards
+  // Every basket change – from this widget or from the basket itself – updates the card
   cart.subscribe(({ change }) => {
     syncCard(change.productId);
     if (change.source !== 'recommendation') return; // the basket announces its own changes
@@ -261,8 +302,8 @@
     else toast(t('cartRemovedToast', vars));
   });
 
-  // Click delegation – clicks on clones are forwarded by carousel.js
-  viewport.addEventListener('click', (e) => {
+  // Click delegation on the carousel (Swiper itself ignores clicks that end a drag)
+  swiperEl.addEventListener('click', (e) => {
     const card = e.target.closest('.w-card');
     if (!card) return;
     const id = card.dataset.productId;
@@ -274,8 +315,7 @@
     if (swatch) {
       const v = byId.get(swatch.dataset.variantId);
       if (!v || v.id === id) return;
-      // the original and its clones (same data-base-id) switch together
-      viewport.querySelectorAll(`.w-card[data-base-id="${CSS.escape(card.dataset.baseId)}"]`).forEach((c) => fillProduct(c, v));
+      fillProduct(card, v);
       track('color_select', { product_id: v.id, base_product_id: card.dataset.baseId, position, color: v.color });
       return;
     }
@@ -285,8 +325,7 @@
       const on = !wishlist.has(id);
       if (on) wishlist.add(id);
       else wishlist.delete(id);
-      // sync the original and its clones
-      viewport.querySelectorAll(`.w-card[data-product-id="${CSS.escape(id)}"] [data-slot="wish"]`).forEach((btn) => fillWish(btn, p, on));
+      fillWish(e.target.closest('[data-slot="wish"]'), p, on);
       toast(t(on ? 'wishAdded' : 'wishRemoved'));
       track('wishlist_click', { product_id: id, position, state: on ? 'added' : 'removed' });
       return;
@@ -354,7 +393,7 @@
 
   // widget_view – once, when at least 50% of the widget is visible
   tracker.observeOnce(root, () => {
-    const index = carousel.index;
+    const index = swiper.activeIndex;
     track('widget_view', { product_id: products[index].id, position: index + 1, items: products.length });
   });
 })();

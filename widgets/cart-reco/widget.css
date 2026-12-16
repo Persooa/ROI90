@@ -1,5 +1,5 @@
 /* =====================================================================
-   widgets/cart-reco/widget.css – heading, overlay arrows, product card, add-to-cart + stepper
+   widgets/cart-reco/widget.css – heading, Swiper layout, overlay arrows, product card, add-to-cart + stepper
    Card styles copied from widgets/similar (no shared card mechanism).
    Theme variables only. Scoped to .w-cart-reco (overrides of core/base.css).
    ===================================================================== */
@@ -13,30 +13,60 @@
 .w-cart-reco .w-title::after { display: none; }
 .w-cart-reco .w-subtitle { margin-top: calc(-1 * var(--space-2)); text-align: left; }
 
-/* ---------- Arrows: round buttons overlaid on the carousel edges ---------- */
-.w-cart-reco .w-carousel__arrow {
+/* ---------- Swiper: layout, arrows overlaid on the edges, mobile dashes ---------- */
+.w-cart-reco .w-sw { position: relative; }
+/* Room for the card hover lift and shadow inside Swiper's clipping box */
+.w-cart-reco .swiper { padding: var(--space-2) var(--space-1) var(--space-3); margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-1)) calc(-1 * var(--space-3)); }
+.w-cart-reco .swiper-slide { display: flex; height: auto; }   /* equal card heights */
+.w-cart-reco .swiper-slide > .w-card { flex: 1; min-width: 0; }
+
+.w-cart-reco .w-sw__arrow {
   position: absolute;
   top: 50%;
   z-index: 3;
+  display: grid;
+  place-items: center;
+  width: var(--arrow-size, 40px);
+  height: var(--arrow-size, 40px);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
   background: var(--color-accent);
   color: var(--color-accent-contrast);
-  border: 0;
   box-shadow: var(--arrow-overlay-shadow);
+  cursor: pointer;
   transform: translateY(-50%);
-  transition: transform var(--transition-fast);
+  transition: transform var(--transition-fast), opacity var(--transition-fast);
 }
-.w-cart-reco .w-carousel__arrow svg { width: 20px; height: 20px; }
-.w-cart-reco .w-carousel__arrow--prev { left: calc(var(--arrow-size) / -2); }
-.w-cart-reco .w-carousel__arrow--next { right: calc(var(--arrow-size) / -2); }
-.w-cart-reco .w-carousel__arrow:hover {
-  color: var(--color-accent-contrast);
-  transform: translateY(-50%) scale(1.08);
+.w-cart-reco .w-sw__arrow svg { width: 20px; height: 20px; }
+.w-cart-reco .w-sw__arrow--prev { left: calc(var(--arrow-size, 40px) / -2); }
+.w-cart-reco .w-sw__arrow--next { right: calc(var(--arrow-size, 40px) / -2); }
+.w-cart-reco .w-sw__arrow:hover { transform: translateY(-50%) scale(1.08); }
+.w-cart-reco .w-sw__arrow:focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; }
+.w-cart-reco .w-sw__arrow.swiper-button-lock { display: none; }   /* all cards fit */
+
+/* Dashes under the carousel – mobile only (arrows are hidden there) */
+.w-cart-reco .w-dots {
+  --swiper-pagination-bullet-width: 24px;
+  --swiper-pagination-bullet-height: 3px;
+  --swiper-pagination-bullet-border-radius: 0;
+  --swiper-pagination-bullet-horizontal-gap: 3px;
+  --swiper-pagination-bullet-inactive-color: var(--color-text);
+  --swiper-pagination-bullet-inactive-opacity: .25;
+  --swiper-pagination-color: var(--color-text);
+  position: static;
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-3);
 }
+.w-cart-reco .w-dots.swiper-pagination-lock { display: none; }
 
 @media (min-width: 640px) {
-  /* arrows are absolutely positioned, so the viewport takes the full width */
-  .w-cart-reco .w-carousel { grid-template-columns: minmax(0, 1fr); }
   .w-cart-reco .w-dots { display: none; }
+}
+@media (max-width: 639px) {
+  /* touch screens: arrows would cover the cards */
+  .w-cart-reco .w-sw__arrow { display: none; }
 }
 
 /* ---------- Card ---------- */
@@ -199,11 +229,6 @@
 /* ---------- Cart-reco: basket controls below the link ---------- */
 .w-cart-reco .w-card { display: flex; flex-direction: column; }
 .w-cart-reco .w-card__link { flex: 1; height: auto; }
-
-/* Desktop: 4 cards also on wide screens – the frame sits next to the basket summary */
-@media (min-width: 1280px) {
-  .w-cart-reco .w-carousel { --per-view: var(--cards-desktop); }
-}
 
 /* Box under the price: right-aligned on mobile, full width from 640px */
 .w-cart-reco .w-card__cart {

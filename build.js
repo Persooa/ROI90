@@ -342,6 +342,53 @@ function mockVars(mockTpl, vars) {
   return Object.fromEntries(Object.entries(vars).filter(([key]) => mockTpl.includes(`{{${key}}}`)));
 }
 
+// --- Mock products: real product cards as page context (placeholder {{mockProducts}} in a mock) --------
+// Build entry `mockProducts`: array of IDs (exactly these) | number (how many, default 6, one category after another
+// for variety) | false (skeleton blocks). Products of the widget and the anchor are left out. The cards are static
+// page context (the mock container is not interactive); their styles live in the mock.
+const MOCK_PRODUCTS_DEFAULT = 6;
+
+function pickMockProducts(catalog, spec, excludeIds) {
+  if (spec === false || spec === 0) return [];
+  const taken = new Set(excludeIds.map(String));
+  if (Array.isArray(spec)) {
+    const byId = new Map(catalog.map((x) => [String(x.id), x]));
+    return spec.map((id) => {
+      const found = byId.get(String(id));
+      if (!found) console.warn(`  ! produkt ${id} (mockProducts) nie istnieje w katalogu (product not found)`);
+      return found;
+    }).filter(Boolean);
+  }
+  const count = Math.max(1, Math.floor(num(spec) || MOCK_PRODUCTS_DEFAULT));
+  const groups = new Map();
+  for (const x of catalog) {
+    if (taken.has(String(x.id))) continue;
+    const key = categoryOf(x);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(x);
+  }
+  const queues = [...groups.values()];
+  const out = [];
+  for (let i = 0; out.length < count && queues.some((q) => q[i]); i++) {
+    queues.forEach((q) => { if (q[i] && out.length < count) out.push(q[i]); });
+  }
+  return out;
+}
+
+function mockProductsHtml(rawProducts) {
+  if (!rawProducts.length) { // nothing to show: the same skeleton blocks the mock used before
+    return Array.from({ length: MOCK_PRODUCTS_DEFAULT }, () => '<div class="mk-prod"><div class="sk img"></div><div class="sk t"></div><div class="sk p"></div></div>').join('\n');
+  }
+  return rawProducts.map((raw) => {
+    const p = normalizeProduct(raw);
+    return `<article class="mk-prod mk-prod--real">
+  <div class="mk-prod__media">${p.image ? `<img src="${escapeHtml(p.image)}" alt="" loading="lazy" width="400" height="400">` : ''}</div>
+  <h3 class="mk-prod__name">${escapeHtml(p.name)}</h3>
+  <p class="mk-prod__price"><span class="mk-prod__now${p.oldPrice != null ? ' is-sale' : ''}">${escapeHtml(formatPrice(p.price, p.currency))}</span>${p.oldPrice != null ? ` <s class="mk-prod__old">${escapeHtml(formatPrice(p.oldPrice, p.currency))}</s>` : ''}</p>
+</article>`;
+  }).join('\n');
+}
+
 // --- Slots ------------------------------------------------------------
 // A mock marks the places where a widget can go with {{slot:<name>}} (e.g. {{slot:top}}, {{slot:cta}}).
 // A build picks one with `slot` in the placement's config.json (required when the mock has slots). The chosen slot gets the widget wrapped
@@ -439,7 +486,13 @@ function buildOne(placementCfg, entry) {
     ...(slots.length
       ? slotVars(slots, settings.slot, escapeHtml(settings.frameLabel || ''), widgetHtml, `placements/${placement}/mock.html`, settings.frame === 'fit', help)
       : { frameLabel: labelInner(escapeHtml(settings.frameLabel || ''), help), widget: widgetHtml }),
-    ...mockVars(mockTpl, { ...anchorVars(anchor && normalizeProduct(anchor)), ...cartVars(cartInit) })
+    ...mockVars(mockTpl, {
+      ...anchorVars(anchor && normalizeProduct(anchor)),
+      ...cartVars(cartInit),
+      ...(mockTpl.includes('{{mockProducts}}') // real page-context cards, only when the mock asks for them
+        ? { mockProducts: mockProductsHtml(pickMockProducts(catalog, settings.mockProducts, [...products, ...anchors].map((x) => x.id))) }
+        : {})
+    })
   }, `placements/${placement}/mock.html`);
 
   // 3) CSS: theme → core/base → core/presentation → widget
