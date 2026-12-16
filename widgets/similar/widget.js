@@ -16,7 +16,7 @@
 (() => {
   'use strict';
 
-  const { track, tracker, cart, options } = window.ROI;
+  const { track, tracker, cart, options, swatches } = window.ROI;
   const cfg = window.ROI_CONFIG;
   const products = window.ROI_PRODUCTS;
   const texts = cfg.texts;
@@ -92,7 +92,6 @@
 
   // --- Card render ---
   const template = document.getElementById('w-product-card');
-  const MAX_SWATCHES = 4; // more variants → "+N" after the last dot
 
   /**
    * Everything on the card that depends on the shown product. Called on render and again when
@@ -166,37 +165,9 @@
       }
     }
 
-    for (const btn of card.querySelectorAll('[data-slot="swatch"]')) {
-      btn.setAttribute('aria-pressed', String(btn.dataset.variantId === p.id));
-    }
+    swatches.select(card, p.id);
     fillWish(slot('wish'), p, wishlist.has(p.id));
     fillCart(card, p, cart.qty(p.id), flashing.has(p.id));
-  };
-
-  // Color dots, once per card: one button per variant (build: `variants`, itself included)
-  const renderSwatches = (card, p) => {
-    const box = card.querySelector('[data-slot="swatches"]');
-    const variants = p.variants || [];
-    if (variants.length < 2) return; // one color = no dots
-    box.setAttribute('aria-label', t('colorsGroup'));
-    for (const v of variants.slice(0, MAX_SWATCHES)) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'w-card__swatch';
-      btn.dataset.slot = 'swatch';
-      btn.dataset.variantId = v.id;
-      btn.style.setProperty('--swatch', v.swatch.hex);
-      btn.setAttribute('aria-label', t('colorLabel', { color: v.swatch.label }));
-      btn.title = v.swatch.label;
-      box.append(btn);
-    }
-    if (variants.length > MAX_SWATCHES) {
-      const more = document.createElement('span');
-      more.className = 'w-card__swatch-more';
-      more.textContent = t('colorsMore', { n: variants.length - MAX_SWATCHES });
-      box.append(more);
-    }
-    box.hidden = false;
   };
 
   // index = position in the carousel (0-based)
@@ -207,7 +178,7 @@
     card.dataset.baseId = p.id; // the recommended product; data-product-id = the variant shown
     card.dataset.position = index + 1;
     card.querySelector('[data-slot="image"]').addEventListener('error', () => media.classList.add('is-broken'));
-    renderSwatches(card, p);
+    swatches.render(card, p, t); // core/swatches.js
     fillProduct(card, p);
 
     // Swiper's a11y module adds role, roledescription and the "n / total" label to each slide

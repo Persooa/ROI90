@@ -511,6 +511,7 @@ function buildOne(placementCfg, entry) {
     '/* core/popup.js */', read(p('core', 'popup.js')),
     '/* core/frame-help.js */', read(p('core', 'frame-help.js')), // "?" popup of the frame label
     '/* core/cart.js */', read(p('core', 'cart.js')),
+    '/* core/swatches.js */', read(p('core', 'swatches.js')), // color dots of the product cards
     `/* widgets/${widget}/widget.js */`, read(path.join(widgetDir, 'widget.js'))
   ].join('\n');
 
