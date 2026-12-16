@@ -365,6 +365,15 @@
   .w-cart-reco .w-card__wish:hover { transform: scale(1.08); color: var(--color-wish); }
 }
 
+/* Color dots: styles in core/base.css. From 640px the overlay arrows reach half their width into
+   the outer cards: keep the dots clear of them */
+@media (min-width: 640px) {
+  .w-cart-reco .w-card__swatches { padding-left: calc(var(--arrow-size, 40px) / 2 + var(--space-1)); }
+}
+
+/* Option "Kolory" off (default): no color dots */
+.w-cart-reco:not(.has-colors) .w-card__swatches { display: none; }
+
 /* Option "Dodaj do koszyka" off (default, Standard): products only, at every width */
 .w-cart-reco:not(.has-cart) .w-card__cart { display: none; }
 

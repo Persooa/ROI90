@@ -1,31 +1,27 @@
 /* =====================================================================
-   widgets/bestseller/widget.js – "Bestsellery" (category tabs, Swiper, basket controls)
+   widgets/bestseller/widget.js – "Bestsellery" (Swiper, basket controls)
    Data: window.ROI_PRODUCTS (normalized by build.js – the build entry's `pick`, already in
-   bestseller order), window.ROI_CONFIG. Tabs live here, not in the build:
-   - order: exactly the build's `pick` order, no sorting here (these are bestsellers, not "top rated";
-     rating and reviewCount are shown, never used for ranking).
-   - tabs: "Wszystkie" + texts.tabs [{ key: categoryL1, label, categories: [categoryL2…] }]
-     (normalized products carry only `category` = categoryL2), texts.perTab products each.
-   Switching a tab renders a fresh panel and a new Swiper (the old one is destroyed), which starts
-   on the first card without reporting a carousel event.
+   bestseller order), window.ROI_CONFIG. The order is exactly the build's `pick` order, no sorting
+   here (these are bestsellers, not "top rated": rating and reviewCount are shown, never used for ranking).
    Same card frame as widgets/cart-reco (a copy – there's no shared card mechanism).
    Requires core/tracker.js and core/cart.js (the build inserts them earlier) and Swiper (bundle loaded by widget.html).
    Basket controls read and change the shared demo basket (ROI.cart); cart tracking
    (product.addToCart, product.removeFromCart, cart.status) is sent by core/cart.js.
    Demo options (ROI.options, the "Opcje" window): Standard (base, products only) plus the
-   switches "Dodaj do koszyka", "Dodaj do ulubionych", "Badge/Emblemat" and "Social Proof", all off at start.
+   switches "Dodaj do koszyka", "Dodaj do ulubionych", "Badge/Emblemat", "Social Proof" and "Kolory", all off at start.
    Social Proof (stars + "4,5 (18)") comes from core/social-proof.js; products without valid
    rating/reviewCount show nothing.
+   Colors: the build gives each product `variants` (same groupId, `colorVariants` in widget.json);
+   a dot turns the card into that variant (data-product-id), data-base-id keeps the recommended one.
    The script sits at the end of <body>, so the DOM is already ready.
    ===================================================================== */
 (() => {
   'use strict';
 
-  const { track, tracker, cart, options } = window.ROI;
+  const { track, tracker, cart, options, swatches } = window.ROI;
   const cfg = window.ROI_CONFIG;
   const products = window.ROI_PRODUCTS;
   const texts = cfg.texts;
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   // --- Helpers ---
   // Text from widget.json with {variables} substituted
@@ -57,20 +53,8 @@
   const badgeKey = (raw) => String(raw).toLowerCase().replace(/[^a-z0-9]/g, '');
   const badgeText = (key) => t(`badge${key.charAt(0).toUpperCase()}${key.slice(1)}`);
 
-  // --- Tabs (products keep the order of `pick`) ---
-  const PER_TAB = Math.max(1, Number(texts.perTab) || 8);
-
-  const tabs = [
-    { key: 'all', label: t('tabAll'), items: products.slice(0, PER_TAB) },
-    ...(Array.isArray(texts.tabs) ? texts.tabs : []).map((tab) => {
-      const categories = new Set(tab.categories || [tab.key]);
-      return {
-        key: tab.key, // raw categoryL1 – sent as `tab` in the events
-        label: tab.label || tab.key,
-        items: products.filter((p) => categories.has(p.category)).slice(0, PER_TAB)
-      };
-    })
-  ].filter((tab) => tab.items.length);
+  // --- Order: as picked by the build (`pick`), no sorting ---
+  const items = products;
 
   // Stands in for the correlationId a recommendation response would return – one per page view
   const correlationId = window.crypto?.randomUUID?.()
@@ -78,7 +62,7 @@
 
   const ADDED_MS = 1500; // how long "Dodano ✓" stays before the stepper
   const flashing = new Map(); // productId -> timer of the "Dodano ✓" phase
-  const wishlist = new Set(); // product ids; kept here because a tab change renders the cards again
+  const wishlist = new Set(); // product ids
 
   /**
    * Basket controls of one card, from the basket state:
@@ -115,26 +99,28 @@
   // --- Card render ---
   const template = document.getElementById('w-product-card');
 
-  // index = position in the tab (0-based)
-  const renderCard = (p, index) => {
-    const card = template.content.firstElementChild.cloneNode(true);
+  /**
+   * Everything on the card that depends on the shown product. Called on render and again when
+   * a color dot switches the card to another variant (its own id, image, price, badges, basket, rating).
+   */
+  const fillProduct = (card, p) => {
     const slot = (name) => card.querySelector(`[data-slot="${name}"]`);
     const media = slot('media');
     const hasDiscount = p.oldPrice != null; // build sets oldPrice only when there is a discount
 
     card.dataset.productId = p.id;
-    card.dataset.position = index + 1;
     slot('link').href = p.url;
 
     // Image: missing or failed to load → empty placeholder
     const img = slot('image');
     img.alt = p.name;
-    img.addEventListener('error', () => media.classList.add('is-broken'));
+    media.classList.remove('is-broken');
     if (p.image) img.src = p.image;
-    else media.classList.add('is-broken');
+    else { img.removeAttribute('src'); media.classList.add('is-broken'); }
 
     // Ribbons: one per badge, stacked; badges without a text in widget.json are skipped
     const ribbons = slot('badges');
+    ribbons.replaceChildren();
     for (const key of (p.badges || []).map(badgeKey)) {
       const text = badgeText(key);
       if (!text) continue;
@@ -145,10 +131,8 @@
     }
     ribbons.hidden = !ribbons.children.length;
 
-    if (p.category) {
-      slot('category').textContent = p.category;
-      slot('category').hidden = false;
-    }
+    slot('category').textContent = p.category || '';
+    slot('category').hidden = !p.category;
 
     const name = slot('name');
     name.textContent = p.name;
@@ -156,10 +140,8 @@
 
     // Social Proof: null when the product has no (valid) rating or too few reviews → the slot stays hidden
     const proof = window.ROI.socialProof?.render(p, { texts });
-    if (proof) {
-      slot('proof').append(proof);
-      slot('proof').hidden = false;
-    }
+    slot('proof').replaceChildren(...(proof ? [proof] : [])); // replaced, not appended: also runs on a color switch
+    slot('proof').hidden = !proof;
 
     const price = formatPrice(p.price, p.currency);
     const priceEl = slot('price');
@@ -168,6 +150,9 @@
     priceEl.classList.toggle('is-sale', hasDiscount);
 
     // "Cena sugerowana": only on promotion – struck regular price + %
+    slot('suggested').replaceChildren();
+    slot('suggestedPct').hidden = true;
+    slot('rowSuggested').hidden = !hasDiscount;
     if (hasDiscount) {
       slot('labelSuggested').textContent = t('labelSuggested');
       const s = document.createElement('s');
@@ -177,10 +162,11 @@
         slot('suggestedPct').textContent = `−${p.discountPct}%`;
         slot('suggestedPct').hidden = false;
       }
-      slot('rowSuggested').hidden = false;
     }
 
     // "Najniższa cena" (30 days, Omnibus): only when the data has it
+    slot('lowestPct').hidden = true;
+    slot('rowLowest').hidden = p.lowestPrice == null;
     if (p.lowestPrice != null) {
       slot('labelLowest').textContent = t('labelLowest');
       slot('lowest').textContent = formatPrice(p.lowestPrice, p.currency);
@@ -188,11 +174,23 @@
         slot('lowestPct').textContent = `−${p.lowestPct}%`;
         slot('lowestPct').hidden = false;
       }
-      slot('rowLowest').hidden = false;
     }
 
+    swatches.select(card, p.id);
     fillWish(slot('wish'), p, wishlist.has(p.id));
     fillCart(card, p, cart.qty(p.id), flashing.has(p.id));
+  };
+
+  // index = position in the carousel (0-based)
+  const renderCard = (p, index) => {
+    const card = template.content.firstElementChild.cloneNode(true);
+    const media = card.querySelector('[data-slot="media"]');
+
+    card.dataset.baseId = p.id; // the recommended product; data-product-id = the variant shown
+    card.dataset.position = index + 1;
+    card.querySelector('[data-slot="image"]').addEventListener('error', () => media.classList.add('is-broken'));
+    swatches.render(card, p, t); // core/swatches.js
+    fillProduct(card, p);
 
     // Swiper's a11y module adds role, roledescription and the "n / total" label to each slide
     const slide = document.createElement('div');
@@ -211,18 +209,12 @@
   });
   track('page_open', { page_url: window.location.href.split('#')[0] });
 
-  if (!tabs.length) {
+  if (!items.length) {
     root.hidden = true; // no data = no frame
     return;
   }
 
-  const tabsEl = root.querySelector('[data-tabs]');
-  const panelsEl = root.querySelector('[data-panels]');
-  const panelTemplate = root.querySelector('[data-panel-template]');
-  const panelId = `${root.id}-panel`;
-  const tabId = (i) => `${root.id}-tab-${i}`;
-  tabsEl.setAttribute('aria-label', t('tabsLabel'));
-  tabsEl.hidden = tabs.length < 2;
+  const swiperEl = root.querySelector('[data-sw]');
 
   const EVENT_BY_SOURCE = {
     next: 'carousel_next',
@@ -243,132 +235,55 @@
   };
 
   // What moved the carousel: the user action sets `source` just before Swiper reacts (same task for clicks and keys,
-  // until touchEnd for swipes); anything else is autoplay. The keyboard listener is registered once, before any
-  // Swiper creates its own, so it runs first.
+  // until touchEnd for swipes); anything else is autoplay. These listeners are registered before Swiper creates
+  // its own, so they run first.
   let source = null;
   const mark = (name) => { source = name; setTimeout(() => { source = null; }, 0); };
   document.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') mark('keyboard'); });
 
-  const buttons = tabs.map((tab, i) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'w-tab';
-    btn.id = tabId(i);
-    btn.textContent = tab.label;
-    btn.setAttribute('role', 'tab');
-    btn.setAttribute('aria-controls', panelId);
-    btn.setAttribute('aria-selected', String(i === 0));
-    btn.tabIndex = i === 0 ? 0 : -1;
-    tabsEl.append(btn);
-    return btn;
-  });
+  const prevEl = root.querySelector('[data-sw-prev]');
+  const nextEl = root.querySelector('[data-sw-next]');
+  const dotsEl = root.querySelector('[data-sw-dots]');
+  prevEl.addEventListener('click', () => mark('prev'));
+  nextEl.addEventListener('click', () => mark('next'));
+  dotsEl.addEventListener('click', () => mark('dot'));
 
-  /**
-   * Panel of tab `i`: a fresh clone of the panel template with its cards and a new Swiper
-   * (it starts on the first card and reports nothing). The old panel is removed together with
-   * its Swiper, which is destroyed first (document key handler, autoplay timer, observers).
-   */
-  let active = 0;
-  let current = null; // { tab, swiper }
-  const renderPanel = (i) => {
-    const tab = tabs[i];
-    const panel = panelTemplate.content.firstElementChild.cloneNode(true);
-    panel.id = panelId;
-    panel.dataset.tab = tab.key;
-    panel.setAttribute('aria-labelledby', tabId(i));
-    const swiperEl = panel.querySelector('[data-sw]');
-    swiperEl.querySelector('.swiper-wrapper').append(...tab.items.map(renderCard));
+  swiperEl.querySelector('.swiper-wrapper').append(...items.map(renderCard));
 
-    if (current) current.swiper.destroy(true, false);
-    panelsEl.replaceChildren(panel); // Swiper needs the panel in the DOM to measure it
-
-    const prevEl = panel.querySelector('[data-sw-prev]');
-    const nextEl = panel.querySelector('[data-sw-next]');
-    const dotsEl = panel.querySelector('[data-sw-dots]');
-    // Registered before Swiper creates its own handlers, so they run first
-    prevEl.addEventListener('click', () => mark('prev'));
-    nextEl.addEventListener('click', () => mark('next'));
-    dotsEl.addEventListener('click', () => mark('dot'));
-
-    const swiper = new window.Swiper(swiperEl, {
-      breakpoints: BREAKPOINTS,
-      slidesPerGroup: cfg.step === 'card' ? 1 : undefined,
-      slidesPerGroupAuto: cfg.step !== 'card',      // any other step = a whole page per move
-      rewind: true,                                 // after the last card the arrow goes back to the first
-      grabCursor: true,
-      watchOverflow: true,                          // everything fits = arrows and dashes hide (.swiper-*-lock)
-      keyboard: { enabled: true, onlyInViewport: true },
-      navigation: { prevEl, nextEl },
-      pagination: { el: dotsEl, clickable: true },
-      autoplay: cfg.autoplay ? { delay: cfg.autoplayMs || 5000, disableOnInteraction: false, pauseOnMouseEnter: true } : false,
-      a11y: {
-        containerMessage: t('carouselLabel', { tab: tab.label }),
-        prevSlideMessage: t('prev'),
-        nextSlideMessage: t('next'),
-        paginationBulletMessage: t('dot', { i: '{{index}}', n: tab.items.length }),
-        slideLabelMessage: '{{index}} / {{slidesLength}}',
-        containerRoleDescriptionMessage: 'karuzela',
-        itemRoleDescriptionMessage: 'slajd'
-      },
-      on: {
-        touchStart: () => { source = 'swipe'; },
-        touchEnd: () => setTimeout(() => { source = null; }, 0),
-        slideChange: (s) => {
-          const name = source || (cfg.autoplay ? 'autoplay' : 'swipe');
-          track(EVENT_BY_SOURCE[name], { product_id: tab.items[s.activeIndex].id, position: s.activeIndex + 1, tab: tab.key });
-        }
+  // Starts on the first card and reports nothing
+  const swiper = new window.Swiper(swiperEl, {
+    breakpoints: BREAKPOINTS,
+    slidesPerGroup: cfg.step === 'card' ? 1 : undefined,
+    slidesPerGroupAuto: cfg.step !== 'card',      // any other step = a whole page per move
+    rewind: true,                                 // after the last card the arrow goes back to the first
+    grabCursor: true,
+    watchOverflow: true,                          // everything fits = arrows and dashes hide (.swiper-*-lock)
+    keyboard: { enabled: true, onlyInViewport: true },
+    navigation: { prevEl, nextEl },
+    pagination: { el: dotsEl, clickable: true },
+    autoplay: cfg.autoplay ? { delay: cfg.autoplayMs || 5000, disableOnInteraction: false, pauseOnMouseEnter: true } : false,
+    a11y: {
+      containerMessage: root.querySelector('.w-title').textContent,
+      prevSlideMessage: t('prev'),
+      nextSlideMessage: t('next'),
+      paginationBulletMessage: t('dot', { i: '{{index}}', n: items.length }),
+      slideLabelMessage: '{{index}} / {{slidesLength}}',
+      containerRoleDescriptionMessage: 'karuzela',
+      itemRoleDescriptionMessage: 'slajd'
+    },
+    on: {
+      touchStart: () => { source = 'swipe'; },
+      touchEnd: () => setTimeout(() => { source = null; }, 0),
+      slideChange: (s) => {
+        const name = source || (cfg.autoplay ? 'autoplay' : 'swipe');
+        track(EVENT_BY_SOURCE[name], { product_id: items[s.activeIndex].id, position: s.activeIndex + 1 });
       }
-    });
-    current = { tab, swiper };
-  };
-
-  // --- Tabs ---
-  // Keep the active tab visible in the horizontally scrolled list (mobile)
-  const revealTab = (btn) => {
-    const b = btn.getBoundingClientRect();
-    const c = tabsEl.getBoundingClientRect();
-    const behavior = reducedMotion.matches ? 'auto' : 'smooth';
-    if (b.left < c.left) tabsEl.scrollBy({ left: b.left - c.left - 8, behavior });
-    else if (b.right > c.right) tabsEl.scrollBy({ left: b.right - c.right + 8, behavior });
-  };
-
-  const selectTab = (i, focus) => {
-    if (focus) buttons[i].focus();
-    revealTab(buttons[i]);
-    if (i === active) return;
-    buttons.forEach((btn, j) => {
-      btn.setAttribute('aria-selected', String(j === i));
-      btn.tabIndex = j === i ? 0 : -1;
-    });
-    active = i;
-    renderPanel(i);
-    track('bestseller.tabChange', { tab: tabs[i].key, campaignId: cfg.campaignId });
-  };
-
-  tabsEl.addEventListener('click', (e) => {
-    const btn = e.target.closest('[role="tab"]');
-    if (btn) selectTab(buttons.indexOf(btn), false);
+    }
   });
-
-  // Keyboard: ←/→ (wrapping), Home/End; automatic activation
-  tabsEl.addEventListener('keydown', (e) => {
-    const last = buttons.length - 1;
-    const target = {
-      ArrowRight: active === last ? 0 : active + 1,
-      ArrowLeft: active === 0 ? last : active - 1,
-      Home: 0,
-      End: last
-    }[e.key];
-    if (target == null) return;
-    e.preventDefault();
-    e.stopPropagation(); // the arrows switch tabs only – not the carousel (Swiper listens on the document)
-    selectTab(target, true);
-  });
-
-  renderPanel(0);
 
   // --- Basket controls and product click ---
-  const byId = new Map(products.map((p) => [p.id, p]));
+  // Products and their color variants: a card can show (and put in the basket) any of them
+  const byId = new Map(products.flatMap((p) => [...(p.variants || []).map((v) => [v.id, v]), [p.id, p]]));
 
   /**
    * Sync the card with the basket. If the focused control disappears or gets disabled,
@@ -383,7 +298,7 @@
       flashing.delete(id);
     }
     const focused = document.activeElement;
-    const card = panelsEl.querySelector(`.w-card[data-product-id="${CSS.escape(id)}"]`); // only the active tab is rendered
+    const card = swiperEl.querySelector(`.w-card[data-product-id="${CSS.escape(id)}"]`);
     if (!card) return;
     fillCart(card, p, qty, flashing.has(id));
 
@@ -403,15 +318,23 @@
     else toast(t('cartRemovedToast', vars));
   });
 
-  // Click delegation on the panel container (survives panel swaps). Swiper itself ignores
-  // clicks that end a drag.
-  panelsEl.addEventListener('click', (e) => {
+  // Click delegation on the .swiper element. Swiper itself ignores clicks that end a drag.
+  swiperEl.addEventListener('click', (e) => {
     const card = e.target.closest('.w-card');
     if (!card) return;
     const id = card.dataset.productId;
-    const position = Number(card.dataset.position); // position in the active tab
+    const position = Number(card.dataset.position);
     const p = byId.get(id);
-    const tabKey = current.tab.key;
+
+    // Color dot: the card becomes that variant; the dot stays, so focus stays on it
+    const swatch = e.target.closest('[data-slot="swatch"]');
+    if (swatch) {
+      const v = byId.get(swatch.dataset.variantId);
+      if (!v || v.id === id) return;
+      fillProduct(card, v);
+      track('color_select', { product_id: v.id, base_product_id: card.dataset.baseId, position, color: v.color });
+      return;
+    }
 
     if (e.target.closest('[data-slot="wish"]')) {
       e.preventDefault();
@@ -420,14 +343,14 @@
       else wishlist.delete(id);
       fillWish(e.target.closest('[data-slot="wish"]'), p, on);
       toast(t(on ? 'wishAdded' : 'wishRemoved'));
-      track('wishlist_click', { product_id: id, position, tab: tabKey, state: on ? 'added' : 'removed' });
+      track('wishlist_click', { product_id: id, position, state: on ? 'added' : 'removed' });
       return;
     }
 
     // extra product.addToCart fields for adds from the recommendation frame
     const meta = {
       source: 'recommendation',
-      track: { source: 'recommendation', campaignId: cfg.campaignId, correlationId, position, tab: tabKey }
+      track: { source: 'recommendation', campaignId: cfg.campaignId, correlationId, position }
     };
 
     if (e.target.closest('[data-slot="cartAdd"]')) {
@@ -454,13 +377,13 @@
     if (e.target.closest('[data-slot="link"]')) {
       e.preventDefault(); // demo: no navigation
       toast(t('productToast'));
-      track('product_click', { product_id: id, position, tab: tabKey, product_url: p.url });
+      track('product_click', { product_id: id, position, product_url: p.url });
     }
   });
 
   // --- Demo options: described here, shown by preview.html (nothing is shown on a standalone page) ---
   // Standard (base) = products only. All switches start off, so CSS hides the basket controls,
-  // the heart, the badges and the ratings until onChange adds has-cart / has-wish / has-badges / has-proof.
+  // the heart, the badges and the ratings until onChange adds has-cart / has-wish / has-badges / has-proof (+ has-colors).
   // The basket itself (ROI.cart) is not touched, so switching back shows the current quantities.
   if (options) {
     options.register({
@@ -471,13 +394,15 @@
         { key: 'addToCart', type: 'switch', label: 'Dodaj do koszyka', rbh: 0, value: false },
         { key: 'wishlist', type: 'switch', label: 'Dodaj do ulubionych', rbh: 0, value: false },
         { key: 'badges', type: 'switch', label: 'Badge/Emblemat', rbh: 0, value: false },
-        { key: 'socialProof', type: 'switch', label: 'Social Proof', rbh: 0, value: false }
+        { key: 'socialProof', type: 'switch', label: 'Social Proof', rbh: 0, value: false },
+        { key: 'colors', type: 'switch', label: 'Kolory', rbh: 0, value: false }
       ],
       onChange: (key, value) => {
         if (key === 'addToCart') root.classList.toggle('has-cart', value);
         if (key === 'wishlist') root.classList.toggle('has-wish', value);
         if (key === 'badges') root.classList.toggle('has-badges', value);
         if (key === 'socialProof') root.classList.toggle('has-proof', value);
+        if (key === 'colors') root.classList.toggle('has-colors', value);
       }
     });
   } else {
@@ -486,12 +411,7 @@
 
   // widget_view – once, when at least 50% of the widget is visible
   tracker.observeOnce(root, () => {
-    const index = current.swiper.activeIndex;
-    track('widget_view', {
-      product_id: current.tab.items[index].id,
-      position: index + 1,
-      items: current.tab.items.length,
-      tab: current.tab.key
-    });
+    const index = swiper.activeIndex;
+    track('widget_view', { product_id: items[index].id, position: index + 1, items: items.length });
   });
 })();

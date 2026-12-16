@@ -181,8 +181,10 @@ function normalizeProduct(raw) {
     category: raw.categoryL2 || raw.categoryL1 || null,
     lowestPrice: lowest,
     lowestPct: belowLowest ? Math.round((1 - current / lowest) * 100) : null,
-    ...socialProof(raw),
-    currency: raw.currency || 'PLN'
+    ...socialProof(raw), // rating + reviewCount (both valid or both null)
+    currency: raw.currency || 'PLN',
+    color: raw.color || null,      // variant color name from the data ("Natural Oak"), see colorVariants()
+    groupId: raw.groupId || null   // products with the same groupId are color variants of one product
   };
 }
 
@@ -198,6 +200,31 @@ function socialProof(raw) {
   return valid
     ? { rating: Math.round(rating * 10) / 10, reviewCount: count }
     : { rating: null, reviewCount: null };
+}
+
+/**
+ * Color variants (setting `colorVariants: true`): each product gets `variants` = the normalized
+ * products of its `groupId` (catalog order, itself included, anchors left out), each with
+ * `swatch: { hex, label }` from data/<vertical>/colors.json. A group of one = [] (no dots).
+ */
+function colorVariants(products, catalog, anchors, vertical) {
+  const colors = readJson(p('data', vertical, 'colors.json')) || {};
+  const anchorIds = new Set(anchors.map((a) => String(a.id)));
+  const missing = new Set();
+  const swatch = (color) => {
+    const c = colors[color];
+    if (!c) { missing.add(color); return { hex: '#9e9e9e', label: color || '' }; } // neutral grey
+    return { hex: c.hex, label: c.label || color };
+  };
+  const result = products.map((prod) => {
+    const group = prod.groupId
+      ? catalog.filter((x) => x.groupId === prod.groupId && (String(x.id) === prod.id || !anchorIds.has(String(x.id))))
+      : [];
+    const variants = group.length > 1 ? group.map((x) => { const v = normalizeProduct(x); return { ...v, swatch: swatch(v.color) }; }) : [];
+    return { ...prod, variants };
+  });
+  for (const c of missing) console.warn(`  ! kolor "${c}" nie ma wpisu w data/${vertical}/colors.json (missing color)`);
+  return result;
 }
 
 /**
@@ -235,7 +262,9 @@ const categoryOf = (x) => x.categoryL2 || x.categoryL1;
  *          "complementary"     – a category (categoryL2 || categoryL1) no anchor has,
  *                                taking one product per category in turn.
  */
-function pickProducts(catalog, { pick, count, anchors = [], related = 'similar', lookup = catalog }) {
+// oneGroup (colorVariants): one card per color group – related/filler items whose groupId is already shown
+// (or is an anchor's) are skipped, so the frame doesn't repeat one product in another color
+function pickProducts(catalog, { pick, count, anchors = [], related = 'similar', lookup = catalog, oneGroup = false }) {
   const byId = new Map(lookup.map((x) => [String(x.id), x])); // `pick` IDs are looked up in `lookup` (the whole catalog), the rest comes from `catalog`
   const out = [];
   for (const id of Array.isArray(pick) ? pick : []) {
@@ -245,8 +274,10 @@ function pickProducts(catalog, { pick, count, anchors = [], related = 'similar',
   }
 
   const isAnchor = (item) => anchors.includes(item);
+  const groupShown = (item) => oneGroup && item.groupId != null
+    && [...out, ...anchors].some((x) => x.groupId === item.groupId);
   const add = (item) => {
-    if (out.length < count && !isAnchor(item) && !out.includes(item)) out.push(item);
+    if (out.length < count && !isAnchor(item) && !out.includes(item) && !groupShown(item)) out.push(item);
   };
   if (anchors.length) {
     if (related === 'complementary') {
@@ -442,8 +473,10 @@ function buildOne(placementCfg, entry) {
 
   // onlySale: related and filler products come only from discounted items (explicit `pick` IDs are always kept)
   const pool = settings.onlySale ? catalog.filter((x) => normalizeProduct(x).oldPrice != null) : catalog;
-  const products = pickProducts(pool, { pick: settings.pick, count, anchors, related: settings.related, lookup: catalog })
+  const picked = pickProducts(pool, { pick: settings.pick, count, anchors, related: settings.related, lookup: catalog, oneGroup: !!settings.colorVariants })
     .map(normalizeProduct);
+  // colorVariants: color dots on the cards (product frames, "Kolory" option)
+  const products = settings.colorVariants ? colorVariants(picked, catalog, anchors, vertical) : picked;
   if (!products.length) console.warn(`  ! brak produktów dla ${vertical} (no products)`);
 
   const widgetId = `w-${widget}`;
@@ -495,6 +528,7 @@ function buildOne(placementCfg, entry) {
     '/* core/frame-help.js */', read(p('core', 'frame-help.js')), // "?" popup of the frame label
     '/* core/social-proof.js */', read(p('core', 'social-proof.js')), // stars + "4,5 (18)" for product cards
     '/* core/cart.js */', read(p('core', 'cart.js')),
+    '/* core/swatches.js */', read(p('core', 'swatches.js')), // color dots of the product cards
     `/* widgets/${widget}/widget.js */`, read(path.join(widgetDir, 'widget.js'))
   ].join('\n');
 

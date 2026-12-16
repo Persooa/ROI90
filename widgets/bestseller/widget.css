@@ -1,5 +1,5 @@
 /* =====================================================================
-   widgets/bestseller/widget.css – heading, category tabs, Swiper layout, overlay arrows, product card,
+   widgets/bestseller/widget.css – heading, Swiper layout, overlay arrows, product card,
    add-to-cart + stepper
    Card styles copied from widgets/cart-reco (4th card copy – no shared card mechanism).
    Theme variables only. Scoped to .w-bestseller (overrides of core/base.css).
@@ -366,6 +366,15 @@
   .w-bestseller .w-card__wish:hover { transform: scale(1.08); color: var(--color-wish); }
 }
 
+/* Color dots: styles in core/base.css. From 640px the overlay arrows reach half their width into
+   the outer cards: keep the dots clear of them */
+@media (min-width: 640px) {
+  .w-bestseller .w-card__swatches { padding-left: calc(var(--arrow-size, 40px) / 2 + var(--space-1)); }
+}
+
+/* Option "Kolory" off (default): no color dots */
+.w-bestseller:not(.has-colors) .w-card__swatches { display: none; }
+
 /* Option "Dodaj do koszyka" off (default, Standard): products only, at every width */
 .w-bestseller:not(.has-cart) .w-card__cart { display: none; }
 
@@ -388,44 +397,4 @@
     .w-bestseller .w-card__add { padding: 0 var(--space-2); font-size: var(--font-size-sm); }
     .w-bestseller .w-card__step { width: 36px; }
   }
-}
-
-/* ---------- Category tabs: horizontal scroll on mobile ---------- */
-.w-bestseller .w-tabs {
-  display: flex;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-3);
-  padding: var(--space-1) 2px; /* room for the focus outline */
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-.w-bestseller .w-tabs::-webkit-scrollbar { display: none; }
-
-.w-bestseller .w-tab {
-  flex: none;
-  min-height: var(--arrow-size);
-  padding: 0 var(--space-4);
-  background: var(--color-tab-bg);
-  color: var(--color-tab-text);
-  font-family: var(--font-body);
-  font-size: var(--font-size-base);
-  font-weight: 700;
-  white-space: nowrap;
-  border: 1px solid var(--color-tab-border);
-  border-radius: var(--radius-tab);
-  cursor: pointer;
-  scroll-snap-align: start;
-  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
-}
-.w-bestseller .w-tab[aria-selected="true"] {
-  background: var(--color-tab-active-bg);
-  color: var(--color-tab-active-text);
-  border-color: var(--color-tab-active-bg);
-  cursor: default;
-}
-@media (hover: hover) and (pointer: fine) {
-  .w-bestseller .w-tab[aria-selected="false"]:hover { border-color: var(--color-tab-active-bg); }
 }
