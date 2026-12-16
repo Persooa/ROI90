@@ -1,7 +1,34 @@
 /* =====================================================================
-   widgets/last-seen/widget.css – product card, add-to-cart + stepper
-   Theme variables only.
+   widgets/last-seen/widget.css – Swiper layout, product card, add-to-cart + stepper
+   Theme variables only. Arrows keep the base carousel look (core/base.css .w-carousel__arrow).
    ===================================================================== */
+
+/* ---------- Swiper: layout inside the base carousel grid, slides, mobile dashes ---------- */
+.w-last-seen .swiper { min-width: 0; }   /* a grid cell must be allowed to shrink below its content */
+/* Room for the card hover lift and shadow inside Swiper's clipping box */
+.w-last-seen .swiper { padding: var(--space-2) var(--space-1) var(--space-3); margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-1)) calc(-1 * var(--space-3)); }
+.w-last-seen .swiper-slide { display: flex; height: auto; }   /* equal card heights */
+.w-last-seen .swiper-slide > .w-card { flex: 1; min-width: 0; }
+.w-last-seen .w-carousel__arrow.swiper-button-lock { display: none; }   /* all cards fit */
+
+/* Dashes under the carousel – mobile only */
+.w-last-seen .w-dots {
+  --swiper-pagination-bullet-width: 24px;
+  --swiper-pagination-bullet-height: 3px;
+  --swiper-pagination-bullet-border-radius: 0;
+  --swiper-pagination-bullet-horizontal-gap: 3px;
+  --swiper-pagination-bullet-inactive-color: var(--color-text);
+  --swiper-pagination-bullet-inactive-opacity: .25;
+  --swiper-pagination-color: var(--color-text);
+  position: static;
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-3);
+}
+.w-last-seen .w-dots.swiper-pagination-lock { display: none; }
+@media (min-width: 640px) {
+  .w-last-seen .w-dots { display: none; }
+}
 
 .w-card {
   position: relative;
