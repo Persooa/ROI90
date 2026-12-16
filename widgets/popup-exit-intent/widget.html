@@ -1,0 +1,44 @@
+<!-- Widget: "Okazja dnia" exit-intent popup in the basket.
+     The frame shows a short "how to trigger" panel; the popup itself is hidden until an exit trigger
+     (or the "Pokaż popup" button) opens it. widget.js moves the popup to <body>, fills [data-t] texts
+     from widget.json and renders the product cards from the <template> in product-card.html. -->
+<section class="rk-exit" id="{{widgetId}}" aria-labelledby="{{widgetId}}-hint-title" data-widget="popup-exit-intent">
+  <div class="rk-exit__hint">
+    <h2 class="rk-exit__hint-title" id="{{widgetId}}-hint-title" data-t="hintTitle"></h2>
+    <p class="rk-exit__hint-text" data-t="hintText"></p>
+    <ul class="rk-exit__triggers">
+      <li class="rk-exit__trigger" data-trigger="mouse">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 3l10 6.5-4.6 1 2.7 5.4-2.1 1-2.7-5.3L7 15z"/><path d="M4 21h16" stroke-dasharray="2 3"/></svg>
+        <span data-t="hintMouse"></span>
+      </li>
+      <li class="rk-exit__trigger" data-trigger="links">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg>
+        <span data-t="hintLinks"></span>
+      </li>
+      <li class="rk-exit__trigger" data-trigger="scroll">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 15V7M9 10l3-3 3 3"/></svg>
+        <span data-t="hintScroll"></span>
+      </li>
+    </ul>
+    <div class="rk-exit__hint-foot">
+      <button class="rk-exit__show" type="button" data-exit-show data-t="hintButton"></button>
+      <p class="rk-exit__status" role="status" data-exit-status></p>
+    </div>
+  </div>
+</section>
+
+<div class="rk-exit-pop" data-exit-popup hidden>
+  <div class="rk-exit-pop__dialog" data-popup-dialog aria-labelledby="{{widgetId}}-pop-title" aria-describedby="{{widgetId}}-pop-lead">
+    <button class="rk-exit-pop__close" type="button" data-popup-close data-t-label="close"></button>
+    <div class="rk-exit-pop__head">
+      <h2 class="rk-exit-pop__title" id="{{widgetId}}-pop-title" data-exit-heading></h2>
+    </div>
+    <div class="rk-exit-pop__body">
+      <div class="rk-exit-pop__lead" id="{{widgetId}}-pop-lead">
+        <p data-t="lead"></p>
+        <p data-t="note"></p>
+      </div>
+      <ul class="rk-exit-pop__list" data-exit-list></ul>
+    </div>
+  </div>
+</div>
