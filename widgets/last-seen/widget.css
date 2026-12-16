@@ -271,6 +271,11 @@
   .w-last-seen .w-card__step { width: 44px; }
 }
 
+/* Color dots: styles in core/base.css (arrows in their own column, so no indent) */
+
+/* Option "Kolory" off (default): no color dots */
+.w-last-seen:not(.has-colors) .w-card__swatches { display: none; }
+
 /* Option "Dodaj do koszyka" off (default, Standard): products only, at every width */
 .w-last-seen:not(.has-cart) .w-card__cart { display: none; }
 
