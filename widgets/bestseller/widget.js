@@ -1,10 +1,9 @@
 /* =====================================================================
    widgets/bestseller/widget.js – "Bestsellery" (category tabs, Swiper, basket controls)
    Data: window.ROI_PRODUCTS (normalized by build.js – the build entry's `pick`, already in
-   bestseller order), window.ROI_CONFIG. Ranking and tabs live here, not in the build:
-   - ranking: badge "bestseller" first, then reviewCount desc, then rating desc, then the
-     incoming order (stable sort). normalizeProduct() passes only `badges`, so in practice
-     it is: bestsellers first, in `pick` order.
+   bestseller order), window.ROI_CONFIG. Tabs live here, not in the build:
+   - order: exactly the build's `pick` order, no sorting here (these are bestsellers, not "top rated";
+     rating and reviewCount are shown, never used for ranking).
    - tabs: "Wszystkie" + texts.tabs [{ key: categoryL1, label, categories: [categoryL2…] }]
      (normalized products carry only `category` = categoryL2), texts.perTab products each.
    Switching a tab renders a fresh panel and a new Swiper (the old one is destroyed), which starts
@@ -14,7 +13,9 @@
    Basket controls read and change the shared demo basket (ROI.cart); cart tracking
    (product.addToCart, product.removeFromCart, cart.status) is sent by core/cart.js.
    Demo options (ROI.options, the "Opcje" window): Standard (base, products only) plus the
-   switches "Dodaj do koszyka", "Dodaj do ulubionych" and "Badge/Emblemat", all off at start.
+   switches "Dodaj do koszyka", "Dodaj do ulubionych", "Badge/Emblemat" and "Social Proof", all off at start.
+   Social Proof (stars + "4,5 (18)") comes from core/social-proof.js; products without valid
+   rating/reviewCount show nothing.
    The script sits at the end of <body>, so the DOM is already ready.
    ===================================================================== */
 (() => {
@@ -56,22 +57,17 @@
   const badgeKey = (raw) => String(raw).toLowerCase().replace(/[^a-z0-9]/g, '');
   const badgeText = (key) => t(`badge${key.charAt(0).toUpperCase()}${key.slice(1)}`);
 
-  // --- Ranking + tabs ---
+  // --- Tabs (products keep the order of `pick`) ---
   const PER_TAB = Math.max(1, Number(texts.perTab) || 8);
-  const isBestseller = (p) => (p.badges || []).some((b) => badgeKey(b) === 'bestseller');
-  const score = (p, key) => Number(p[key]) || 0; // fields the data may not pass → 0, order kept
-  const ranked = [...products].sort((a, b) => isBestseller(b) - isBestseller(a)
-    || score(b, 'reviewCount') - score(a, 'reviewCount')
-    || score(b, 'rating') - score(a, 'rating'));
 
   const tabs = [
-    { key: 'all', label: t('tabAll'), items: ranked.slice(0, PER_TAB) },
+    { key: 'all', label: t('tabAll'), items: products.slice(0, PER_TAB) },
     ...(Array.isArray(texts.tabs) ? texts.tabs : []).map((tab) => {
       const categories = new Set(tab.categories || [tab.key]);
       return {
         key: tab.key, // raw categoryL1 – sent as `tab` in the events
         label: tab.label || tab.key,
-        items: ranked.filter((p) => categories.has(p.category)).slice(0, PER_TAB)
+        items: products.filter((p) => categories.has(p.category)).slice(0, PER_TAB)
       };
     })
   ].filter((tab) => tab.items.length);
@@ -157,6 +153,13 @@
     const name = slot('name');
     name.textContent = p.name;
     name.title = p.name;
+
+    // Social Proof: null when the product has no (valid) rating or too few reviews → the slot stays hidden
+    const proof = window.ROI.socialProof?.render(p, { texts });
+    if (proof) {
+      slot('proof').append(proof);
+      slot('proof').hidden = false;
+    }
 
     const price = formatPrice(p.price, p.currency);
     const priceEl = slot('price');
@@ -457,7 +460,7 @@
 
   // --- Demo options: described here, shown by preview.html (nothing is shown on a standalone page) ---
   // Standard (base) = products only. All switches start off, so CSS hides the basket controls,
-  // the heart and the badges until onChange adds has-cart / has-wish / has-badges.
+  // the heart, the badges and the ratings until onChange adds has-cart / has-wish / has-badges / has-proof.
   // The basket itself (ROI.cart) is not touched, so switching back shows the current quantities.
   if (options) {
     options.register({
@@ -467,12 +470,14 @@
       fields: [
         { key: 'addToCart', type: 'switch', label: 'Dodaj do koszyka', rbh: 0, value: false },
         { key: 'wishlist', type: 'switch', label: 'Dodaj do ulubionych', rbh: 0, value: false },
-        { key: 'badges', type: 'switch', label: 'Badge/Emblemat', rbh: 0, value: false }
+        { key: 'badges', type: 'switch', label: 'Badge/Emblemat', rbh: 0, value: false },
+        { key: 'socialProof', type: 'switch', label: 'Social Proof', rbh: 0, value: false }
       ],
       onChange: (key, value) => {
         if (key === 'addToCart') root.classList.toggle('has-cart', value);
         if (key === 'wishlist') root.classList.toggle('has-wish', value);
         if (key === 'badges') root.classList.toggle('has-badges', value);
+        if (key === 'socialProof') root.classList.toggle('has-proof', value);
       }
     });
   } else {

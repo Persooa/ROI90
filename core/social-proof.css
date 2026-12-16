@@ -1,0 +1,30 @@
+/* =====================================================================
+   core/social-proof.css – stars + "4,5 (18)" (markup from core/social-proof.js)
+   Theme tokens (optional, with fallbacks): --color-star, --color-star-empty.
+   Fractional stars: a gradient cut off at --roi-stars-pct, shaped into 5 stars by a mask.
+   ===================================================================== */
+.roi-proof {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1, 4px);
+  color: var(--color-text-muted, #666);
+  font-size: var(--font-size-sm, 13px);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.roi-stars {
+  --roi-star-size: 1.05em;
+  flex: none;
+  width: calc(var(--roi-star-size) * 5);
+  height: var(--roi-star-size);
+  background: linear-gradient(90deg,
+  var(--color-star, #f5a623) var(--roi-stars-pct, 0%),
+  var(--color-star-empty, #d9d9d9) var(--roi-stars-pct, 0%));
+  -webkit-mask: var(--roi-star-mask) 0 0 / var(--roi-star-size) var(--roi-star-size) repeat-x;
+  mask: var(--roi-star-mask) 0 0 / var(--roi-star-size) var(--roi-star-size) repeat-x;
+  /* five-point star, one cell of the mask */
+  --roi-star-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.8l2.78 5.9 6.42.86-4.7 4.45 1.2 6.4L12 17.2l-5.7 3.2 1.2-6.4-4.7-4.45 6.42-.86z'/%3E%3C/svg%3E");
+}
+
+.roi-proof__text { font-variant-numeric: tabular-nums; }

@@ -1,7 +1,7 @@
 <!--
   Product card template – "Deal of the week".
   Filled in widget.js via data-slot attributes.
-  Missing data (badges, lowest price) = element stays hidden.
+  Missing data (badges, lowest price, rating) = element stays hidden.
 -->
 <template id="w-deal-card">
   <article class="w-dcard">
@@ -11,6 +11,8 @@
         <img class="w-dcard__img" data-slot="image" src="" alt="" loading="lazy" decoding="async" width="600" height="600">
       </div>
       <h3 class="w-dcard__name" data-slot="name"></h3>
+      <!-- Social Proof (stars + "4,5 (18)"): filled only when the product has rating and reviewCount -->
+      <div class="w-dcard__proof" data-slot="proof" hidden></div>
       <p class="w-dcard__price" data-slot="price"></p>
       <dl class="w-dcard__rows">
         <div class="w-dcard__row" data-slot="rowSuggested" hidden>

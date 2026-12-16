@@ -181,8 +181,23 @@ function normalizeProduct(raw) {
     category: raw.categoryL2 || raw.categoryL1 || null,
     lowestPrice: lowest,
     lowestPct: belowLowest ? Math.round((1 - current / lowest) * 100) : null,
+    ...socialProof(raw),
     currency: raw.currency || 'PLN'
   };
+}
+
+/**
+ * Social proof from the feed: `rating` (0–5) + `reviewCount` (whole number ≥ 1). The feed may lack either or hold
+ * junk (null, text, 0, 7.2), so both must be valid or both are null – a half-filled pair would show "4,5 ()".
+ * Widgets show the element only when `rating` is not null; the threshold `minReviews` is applied in the page.
+ */
+function socialProof(raw) {
+  const rating = num(raw.rating);
+  const count = num(raw.reviewCount);
+  const valid = rating != null && rating > 0 && rating <= 5 && count != null && Number.isInteger(count) && count >= 1;
+  return valid
+    ? { rating: Math.round(rating * 10) / 10, reviewCount: count }
+    : { rating: null, reviewCount: null };
 }
 
 /**
@@ -467,6 +482,7 @@ function buildOne(placementCfg, entry) {
     `/* themes/${vertical}.css */`, read(p('themes', `${vertical}.css`)),
     '/* core/base.css */', read(p('core', 'base.css')),
     '/* core/presentation.css */', read(p('core', 'presentation.css')),
+    '/* core/social-proof.css */', read(p('core', 'social-proof.css')),
     `/* widgets/${widget}/widget.css */`, readOptional(path.join(widgetDir, 'widget.css'))
   ].join('\n');
 
@@ -477,6 +493,7 @@ function buildOne(placementCfg, entry) {
     '/* core/carousel.js */', read(p('core', 'carousel.js')),
     '/* core/popup.js */', read(p('core', 'popup.js')),
     '/* core/frame-help.js */', read(p('core', 'frame-help.js')), // "?" popup of the frame label
+    '/* core/social-proof.js */', read(p('core', 'social-proof.js')), // stars + "4,5 (18)" for product cards
     '/* core/cart.js */', read(p('core', 'cart.js')),
     `/* widgets/${widget}/widget.js */`, read(path.join(widgetDir, 'widget.js'))
   ].join('\n');
@@ -500,6 +517,7 @@ function buildOne(placementCfg, entry) {
     step: settings.step,
     autoplay: !!settings.autoplay,
     autoplayMs: settings.autoplayMs,
+    minReviews: Math.max(1, Math.floor(num(settings.minReviews) || 1)), // social proof: hide ratings with fewer reviews
     campaignId: settings.campaignId || null,
     params: settings.params,
     crossSell: !!settings.crossSell, // add-to-cart: show the cross-sell carousel (from the picked products) in the cart drawer

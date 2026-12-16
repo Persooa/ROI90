@@ -117,6 +117,10 @@
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
   min-height: calc(2em * var(--line-height-base, 1.4));
 }
+/* Option "Social Proof" off (default): no stars. On, a product without rating has no element at all */
+.w-deal .w-dcard__proof { display: flex; justify-content: center; margin: var(--space-1, 4px) 0 0; }
+.w-deal .w-dcard__proof[hidden],
+.w-deal:not(.has-proof) .w-dcard__proof { display: none; }
 .w-deal .w-dcard__price { margin: auto 0 0; padding-top: var(--space-2, 8px); color: var(--color-text); font-size: var(--font-size-price, 18px); font-weight: var(--font-weight-price, 700); }
 .w-deal .w-dcard__price.is-sale { color: var(--color-price-sale); }
 .w-deal .w-dcard__rows { margin: 0; color: var(--color-text-muted); font-size: var(--font-size-sm, 14px); line-height: 1.4; }
