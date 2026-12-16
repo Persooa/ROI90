@@ -2,7 +2,7 @@
   Product card template – "Bestsellery" (4th card copy, to be merged).
   Same as the cart-reco card: basket controls outside the link (no nested interactive).
   Filled in widget.js via data-slot attributes.
-  Missing data (badges, lowest price, color variants) = element stays hidden.
+  Missing data (badges, lowest price, rating, color variants) = element stays hidden.
 -->
 <template id="w-product-card">
   <article class="w-card">
@@ -14,6 +14,8 @@
       <div class="w-card__body">
         <p class="w-card__category" data-slot="category" hidden></p>
         <h3 class="w-card__name" data-slot="name"></h3>
+        <!-- Social Proof (stars + "4,5 (18)"): filled only when the product has rating and reviewCount -->
+        <div class="w-card__proof" data-slot="proof" hidden></div>
         <p class="w-card__price" data-slot="price"></p>
         <dl class="w-card__rows">
           <div class="w-card__row" data-slot="rowSuggested" hidden>

@@ -1,16 +1,16 @@
 /* =====================================================================
    widgets/bestseller/widget.js – "Bestsellery" (Swiper, basket controls)
    Data: window.ROI_PRODUCTS (normalized by build.js – the build entry's `pick`, already in
-   bestseller order), window.ROI_CONFIG. The ranking lives here, not in the build:
-   badge "bestseller" first, then reviewCount desc, then rating desc, then the incoming order
-   (stable sort). normalizeProduct() passes only `badges`, so in practice it is: bestsellers
-   first, in `pick` order.
+   bestseller order), window.ROI_CONFIG. The order is exactly the build's `pick` order, no sorting
+   here (these are bestsellers, not "top rated": rating and reviewCount are shown, never used for ranking).
    Same card frame as widgets/cart-reco (a copy – there's no shared card mechanism).
    Requires core/tracker.js and core/cart.js (the build inserts them earlier) and Swiper (bundle loaded by widget.html).
    Basket controls read and change the shared demo basket (ROI.cart); cart tracking
    (product.addToCart, product.removeFromCart, cart.status) is sent by core/cart.js.
    Demo options (ROI.options, the "Opcje" window): Standard (base, products only) plus the
-   switches "Dodaj do koszyka", "Dodaj do ulubionych", "Badge/Emblemat" and "Kolory", all off at start.
+   switches "Dodaj do koszyka", "Dodaj do ulubionych", "Badge/Emblemat", "Social Proof" and "Kolory", all off at start.
+   Social Proof (stars + "4,5 (18)") comes from core/social-proof.js; products without valid
+   rating/reviewCount show nothing.
    Colors: the build gives each product `variants` (same groupId, `colorVariants` in widget.json);
    a dot turns the card into that variant (data-product-id), data-base-id keeps the recommended one.
    The script sits at the end of <body>, so the DOM is already ready.
@@ -53,12 +53,8 @@
   const badgeKey = (raw) => String(raw).toLowerCase().replace(/[^a-z0-9]/g, '');
   const badgeText = (key) => t(`badge${key.charAt(0).toUpperCase()}${key.slice(1)}`);
 
-  // --- Ranking ---
-  const isBestseller = (p) => (p.badges || []).some((b) => badgeKey(b) === 'bestseller');
-  const score = (p, key) => Number(p[key]) || 0; // fields the data may not pass → 0, order kept
-  const items = [...products].sort((a, b) => isBestseller(b) - isBestseller(a)
-    || score(b, 'reviewCount') - score(a, 'reviewCount')
-    || score(b, 'rating') - score(a, 'rating'));
+  // --- Order: as picked by the build (`pick`), no sorting ---
+  const items = products;
 
   // Stands in for the correlationId a recommendation response would return – one per page view
   const correlationId = window.crypto?.randomUUID?.()
@@ -105,7 +101,7 @@
 
   /**
    * Everything on the card that depends on the shown product. Called on render and again when
-   * a color dot switches the card to another variant (its own id, image, price, badges, basket).
+   * a color dot switches the card to another variant (its own id, image, price, badges, basket, rating).
    */
   const fillProduct = (card, p) => {
     const slot = (name) => card.querySelector(`[data-slot="${name}"]`);
@@ -141,6 +137,11 @@
     const name = slot('name');
     name.textContent = p.name;
     name.title = p.name;
+
+    // Social Proof: null when the product has no (valid) rating or too few reviews → the slot stays hidden
+    const proof = window.ROI.socialProof?.render(p, { texts });
+    slot('proof').replaceChildren(...(proof ? [proof] : [])); // replaced, not appended: also runs on a color switch
+    slot('proof').hidden = !proof;
 
     const price = formatPrice(p.price, p.currency);
     const priceEl = slot('price');
@@ -382,7 +383,7 @@
 
   // --- Demo options: described here, shown by preview.html (nothing is shown on a standalone page) ---
   // Standard (base) = products only. All switches start off, so CSS hides the basket controls,
-  // the heart and the badges until onChange adds has-cart / has-wish / has-badges.
+  // the heart, the badges and the ratings until onChange adds has-cart / has-wish / has-badges / has-proof (+ has-colors).
   // The basket itself (ROI.cart) is not touched, so switching back shows the current quantities.
   if (options) {
     options.register({
@@ -393,12 +394,14 @@
         { key: 'addToCart', type: 'switch', label: 'Dodaj do koszyka', rbh: 0, value: false },
         { key: 'wishlist', type: 'switch', label: 'Dodaj do ulubionych', rbh: 0, value: false },
         { key: 'badges', type: 'switch', label: 'Badge/Emblemat', rbh: 0, value: false },
+        { key: 'socialProof', type: 'switch', label: 'Social Proof', rbh: 0, value: false },
         { key: 'colors', type: 'switch', label: 'Kolory', rbh: 0, value: false }
       ],
       onChange: (key, value) => {
         if (key === 'addToCart') root.classList.toggle('has-cart', value);
         if (key === 'wishlist') root.classList.toggle('has-wish', value);
         if (key === 'badges') root.classList.toggle('has-badges', value);
+        if (key === 'socialProof') root.classList.toggle('has-proof', value);
         if (key === 'colors') root.classList.toggle('has-colors', value);
       }
     });

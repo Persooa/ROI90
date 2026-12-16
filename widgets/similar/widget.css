@@ -480,6 +480,11 @@
 /* Option "Badge/Emblemat" off (default): no badges */
 .w-similar:not(.has-badges) .w-card__ribbons { display: none; }
 
+/* Option "Social Proof" off (default): no stars. On, a product without rating has no element at all */
+.w-similar:not(.has-proof) .w-card__proof { display: none; }
+.w-similar .w-card__proof { margin: 0; }
+.w-similar .w-card__proof[hidden] { display: none; }
+
 /* Narrow cards (many cards per view): no icon, smaller text */
 .w-similar .w-card { container-type: inline-size; }
 @media (min-width: 640px) {

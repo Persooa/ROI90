@@ -285,6 +285,12 @@
 /* Option "Badge/Emblemat" off (default): no badges */
 .w-last-seen:not(.has-badges) .w-card__badge { display: none; }
 
+/* Option "Social Proof" off (default): no stars. On, a product without rating has no element at all.
+   Aligned like the rest of the card text (--card-text-align). */
+.w-last-seen .w-card__proof { display: flex; justify-content: var(--card-text-align); margin: 0; }
+.w-last-seen .w-card__proof[hidden],
+.w-last-seen:not(.has-proof) .w-card__proof { display: none; }
+
 /* Narrow cards (many cards per view): no icon, smaller text */
 .w-last-seen .w-card { container-type: inline-size; }
 @media (min-width: 640px) {

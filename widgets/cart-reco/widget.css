@@ -383,6 +383,11 @@
 /* Option "Badge/Emblemat" off (default): no badges */
 .w-cart-reco:not(.has-badges) .w-card__ribbons { display: none; }
 
+/* Option "Social Proof" off (default): no stars. On, a product without rating has no element at all */
+.w-cart-reco:not(.has-proof) .w-card__proof { display: none; }
+.w-cart-reco .w-card__proof { margin: 0; }
+.w-cart-reco .w-card__proof[hidden] { display: none; }
+
 /* Narrow cards (e.g. 4 per view next to the summary at 1024–1279px): no icon, smaller text */
 .w-cart-reco .w-card { container-type: inline-size; }
 @media (min-width: 640px) {

@@ -6,7 +6,9 @@
    (ROI.cart); cart tracking (product.addToCart, product.removeFromCart, cart.status) is sent
    by core/cart.js.
    Demo options (ROI.options, the "Opcje" window): Standard (base, products only) plus the
-   switches "Dodaj do koszyka", "Dodaj do ulubionych", "Badge/Emblemat" and "Kolory", all off at start.
+   switches "Dodaj do koszyka", "Dodaj do ulubionych", "Badge/Emblemat", "Social Proof" and "Kolory", all off at start.
+   Social Proof (stars + "4,5 (18)") comes from core/social-proof.js; products without valid
+   rating/reviewCount show nothing.
    Colors: the build gives each product `variants` (same groupId, `colorVariants` in widget.json);
    a dot turns the card into that variant (data-product-id), data-base-id keeps the recommended one.
    The script sits at the end of <body>, so the DOM is already ready.
@@ -108,6 +110,11 @@
     const name = slot('name');
     name.textContent = p.name;
     name.title = p.name;
+
+    // Social Proof: null when the product has no (valid) rating or too few reviews → the slot stays hidden
+    const proof = window.ROI.socialProof?.render(p, { texts });
+    slot('proof').replaceChildren(...(proof ? [proof] : [])); // replaced, not appended: also runs on a color switch
+    slot('proof').hidden = !proof;
 
     const price = formatPrice(p.price, p.currency);
     slot('price').textContent = price;
@@ -338,7 +345,7 @@
 
   // --- Demo options: described here, shown by preview.html (nothing is shown on a standalone page) ---
   // Standard (base) = products only. All switches start off, so CSS hides the basket controls,
-  // the heart and the badges until onChange adds has-cart / has-wish / has-badges.
+  // the heart, the badges and the ratings until onChange adds has-cart / has-wish / has-badges / has-proof.
   // The basket itself (ROI.cart) is not touched, so switching back shows the current quantities.
   if (options) {
     options.register({
@@ -349,12 +356,14 @@
         { key: 'addToCart', type: 'switch', label: 'Dodaj do koszyka', rbh: 0, value: false },
         { key: 'wishlist', type: 'switch', label: 'Dodaj do ulubionych', rbh: 0, value: false },
         { key: 'badges', type: 'switch', label: 'Badge/Emblemat', rbh: 0, value: false },
+        { key: 'socialProof', type: 'switch', label: 'Social Proof', rbh: 0, value: false },
         { key: 'colors', type: 'switch', label: 'Kolory', rbh: 0, value: false }
       ],
       onChange: (key, value) => {
         if (key === 'addToCart') root.classList.toggle('has-cart', value);
         if (key === 'wishlist') root.classList.toggle('has-wish', value);
         if (key === 'badges') root.classList.toggle('has-badges', value);
+        if (key === 'socialProof') root.classList.toggle('has-proof', value);
         if (key === 'colors') root.classList.toggle('has-colors', value);
       }
     });

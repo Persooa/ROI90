@@ -2,7 +2,9 @@
    widgets/deal-of-the-week/widget.js – "Deal of the week" (product of the day) widget
    Data: window.ROI_PRODUCTS (normalized by build.js; `pick` IDs first), window.ROI_CONFIG.
    One offer per Swiper slide; arrows and dashes appear only with more than one offer.
-   Demo options (stock, countdown, texts) live in the "Opcje" window of the preview (ROI.options).
+   Demo options (stock, countdown, texts, Social Proof) live in the "Opcje" window of the preview (ROI.options).
+   Social Proof (stars + "4,5 (18)") comes from core/social-proof.js; products without valid
+   rating/reviewCount show nothing.
    Requires core/tracker.js (inserted by the build earlier) and Swiper (loaded by widget.html).
    ===================================================================== */
 (() => {
@@ -60,6 +62,7 @@
     stock: true,
     stockCount: 8,
     timer: false,
+    socialProof: false,
     end: toLocalInput(endOfWeek()),
     cta: t('cta'),
     title: (root.querySelector('[data-deal-title]').textContent || '').trim()
@@ -97,6 +100,7 @@
 
   // Applies the state to every card
   const applyState = () => {
+    root.classList.toggle('has-proof', state.socialProof); // option "Social Proof" (off at start)
     root.querySelector('[data-deal-title]').textContent = state.title;
     root.querySelectorAll('.w-dcard').forEach((card) => {
       const slot = (name) => card.querySelector(`[data-slot="${name}"]`);
@@ -148,6 +152,13 @@
 
     slot('name').textContent = p.name;
     slot('name').title = p.name;
+
+    // Social Proof: null when the product has no (valid) rating or too few reviews → the slot stays hidden
+    const proof = window.ROI.socialProof?.render(p, { texts });
+    if (proof) {
+      slot('proof').append(proof);
+      slot('proof').hidden = false;
+    }
 
     const price = formatPrice(p.price, p.currency);
     slot('price').textContent = price;
@@ -302,6 +313,7 @@
           value: state.stockCount
         },
         {key: 'timer', type: 'switch', label: 'Odliczanie', rbh: 0, value: state.timer},
+        {key: 'socialProof', type: 'switch', label: 'Social Proof', rbh: 0, value: state.socialProof},
         {key: 'end', type: 'datetime', label: 'Koniec oferty', value: state.end},
         {key: 'cta', type: 'text', label: 'Tekst przycisku', maxlength: 30, value: state.cta},
         {key: 'title', type: 'text', label: 'Tytuł', maxlength: 40, value: state.title}

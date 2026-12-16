@@ -2,7 +2,7 @@
   Product card template.
   Basket controls sit outside the link (no nested interactive).
   Filled in widget.js via data-slot attributes.
-  Missing data (e.g. oldPrice, badge) = element stays hidden.
+  Missing data (e.g. oldPrice, badge, rating) = element stays hidden.
 -->
 <template id="w-product-card">
   <article class="w-card">
@@ -17,6 +17,8 @@
           <s class="w-card__price-old" data-slot="oldPrice" hidden></s>
         </div>
         <h3 class="w-card__name" data-slot="name"></h3>
+        <!-- Social Proof (stars + "4,5 (18)"): filled only when the product has rating and reviewCount -->
+        <div class="w-card__proof" data-slot="proof" hidden></div>
       </div>
     </a>
     <!-- Color variants (option "Kolory"): dots over the bottom-left corner of the photo, outside the link -->
