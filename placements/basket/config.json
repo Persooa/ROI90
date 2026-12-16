@@ -14,7 +14,7 @@
       "freeShippingThreshold": 5000,
       "maxQty": 10,
       "campaignId": "demo-cart-reco",
-      "pick": ["NH10867", "NH10873", "NH10633", "NH10591", "NH10233", "NH10758", "NH10834", "NH10812"],
+      "pick": ["NH10867", "NH10873", "NH10633", "NH10591", "NH10246", "NH10753", "NH10841", "NH10820"],
       "autoplay": false,
       "step": "card"
     }

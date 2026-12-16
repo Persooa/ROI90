@@ -6,7 +6,9 @@
    (ROI.cart); cart tracking (product.addToCart, product.removeFromCart, cart.status) is sent
    by core/cart.js.
    Demo options (ROI.options, the "Opcje" window): Standard (base, products only) plus the
-   switches "Dodaj do koszyka", "Dodaj do ulubionych" and "Badge/Emblemat", all off at start.
+   switches "Dodaj do koszyka", "Dodaj do ulubionych", "Badge/Emblemat" and "Kolory", all off at start.
+   Colors: the build gives each product `variants` (same groupId, `colorVariants` in widget.json);
+   a dot turns the card into that variant (data-product-id), data-base-id keeps the recommended one.
    The script sits at the end of <body>, so the DOM is already ready.
    ===================================================================== */
 (() => {
@@ -47,6 +49,12 @@
 
   const ADDED_MS = 1500; // how long "Dodano ✓" stays before the stepper
   const flashing = new Map(); // productId -> timer of the "Dodano ✓" phase
+  const wishlist = new Set(); // product ids (variant ids once a color is picked)
+
+  const fillWish = (btn, p, on) => {
+    btn.setAttribute('aria-pressed', String(on));
+    btn.setAttribute('aria-label', t(on ? 'wishRemove' : 'wishAdd', { name: p.name }));
+  };
 
   /**
    * Basket controls of one card (original or clone), from the basket state:
@@ -77,23 +85,26 @@
 
   // --- Card render ---
   const template = document.getElementById('w-product-card');
+  const MAX_SWATCHES = 4; // more variants → "+N" after the last dot
 
-  const renderCard = (p, index) => {
-    const card = template.content.firstElementChild.cloneNode(true);
+  /**
+   * Everything on the card that depends on the shown product. Called on render and again when
+   * a color dot switches the card to another variant (its own id, image, price, badge, basket).
+   */
+  const fillProduct = (card, p) => {
     const slot = (name) => card.querySelector(`[data-slot="${name}"]`);
     const media = slot('media');
     const hasDiscount = p.oldPrice != null; // build sets oldPrice only when there is a discount
 
     card.dataset.productId = p.id;
-    card.dataset.position = index + 1;
     slot('link').href = p.url;
 
     // Image: missing or failed to load → empty placeholder
     const img = slot('image');
     img.alt = p.name;
-    img.addEventListener('error', () => media.classList.add('is-broken'));
+    media.classList.remove('is-broken');
     if (p.image) img.src = p.image;
-    else media.classList.add('is-broken');
+    else { img.removeAttribute('src'); media.classList.add('is-broken'); }
 
     const name = slot('name');
     name.textContent = p.name;
@@ -103,16 +114,18 @@
     slot('price').textContent = price;
     slot('price').setAttribute('aria-label', `${t('pricePrefix')} ${price}`);
 
+    const oldEl = slot('oldPrice');
+    oldEl.hidden = !hasDiscount;
     if (hasDiscount) {
       const old = formatPrice(p.oldPrice, p.currency);
-      const oldEl = slot('oldPrice');
       oldEl.textContent = old;
       oldEl.setAttribute('aria-label', `${t('oldPricePrefix')} ${old}`);
-      oldEl.hidden = false;
     }
 
     // Badge: discount first, then new / bestseller
     const badge = slot('badge');
+    badge.className = 'w-card__badge';
+    badge.hidden = true;
     if (hasDiscount && p.discountPct > 0) {
       badge.textContent = `−${p.discountPct}%`;
       badge.classList.add('w-card__badge--sale');
@@ -123,8 +136,48 @@
       badge.hidden = false;
     }
 
-    slot('wish').setAttribute('aria-label', t('wishAdd', { name: p.name }));
-    fillCart(card, p, cart.qty(p.id), false);
+    for (const btn of card.querySelectorAll('[data-slot="swatch"]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.variantId === p.id));
+    }
+    fillWish(slot('wish'), p, wishlist.has(p.id));
+    fillCart(card, p, cart.qty(p.id), flashing.has(p.id));
+  };
+
+  // Color dots, once per card: one button per variant (build: `variants`, itself included)
+  const renderSwatches = (card, p) => {
+    const box = card.querySelector('[data-slot="swatches"]');
+    const variants = p.variants || [];
+    if (variants.length < 2) return; // one color = no dots
+    box.setAttribute('aria-label', t('colorsGroup'));
+    for (const v of variants.slice(0, MAX_SWATCHES)) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'w-card__swatch';
+      btn.dataset.slot = 'swatch';
+      btn.dataset.variantId = v.id;
+      btn.style.setProperty('--swatch', v.swatch.hex);
+      btn.setAttribute('aria-label', t('colorLabel', { color: v.swatch.label }));
+      btn.title = v.swatch.label;
+      box.append(btn);
+    }
+    if (variants.length > MAX_SWATCHES) {
+      const more = document.createElement('span');
+      more.className = 'w-card__swatch-more';
+      more.textContent = t('colorsMore', { n: variants.length - MAX_SWATCHES });
+      box.append(more);
+    }
+    box.hidden = false;
+  };
+
+  const renderCard = (p, index) => {
+    const card = template.content.firstElementChild.cloneNode(true);
+    const media = card.querySelector('[data-slot="media"]');
+
+    card.dataset.baseId = p.id; // the recommended product; data-product-id = the variant shown (Carousel copies both to clones)
+    card.dataset.position = index + 1;
+    card.querySelector('[data-slot="image"]').addEventListener('error', () => media.classList.add('is-broken'));
+    renderSwatches(card, p);
+    fillProduct(card, p);
 
     const item = document.createElement('div');
     item.className = 'w-carousel__item';
@@ -172,7 +225,8 @@
   });
 
   // --- Basket controls ---
-  const byId = new Map(products.map((p) => [p.id, p]));
+  // Products and their color variants: a card can show (and put in the basket) any of them
+  const byId = new Map(products.flatMap((p) => [...(p.variants || []).map((v) => [v.id, v]), [p.id, p]]));
 
   /**
    * Sync the original card and its clones with the basket (like the wishlist below).
@@ -208,13 +262,23 @@
   });
 
   // Click delegation – clicks on clones are forwarded by carousel.js
-  const wishlist = new Set();
   viewport.addEventListener('click', (e) => {
     const card = e.target.closest('.w-card');
     if (!card) return;
     const id = card.dataset.productId;
     const position = Number(card.dataset.position);
-    const p = products[position - 1];
+    const p = byId.get(id);
+
+    // Color dot: the card becomes that variant; the dot stays, so focus stays on it
+    const swatch = e.target.closest('[data-slot="swatch"]');
+    if (swatch) {
+      const v = byId.get(swatch.dataset.variantId);
+      if (!v || v.id === id) return;
+      // the original and its clones (same data-base-id) switch together
+      viewport.querySelectorAll(`.w-card[data-base-id="${CSS.escape(card.dataset.baseId)}"]`).forEach((c) => fillProduct(c, v));
+      track('color_select', { product_id: v.id, base_product_id: card.dataset.baseId, position, color: v.color });
+      return;
+    }
 
     if (e.target.closest('[data-slot="wish"]')) {
       e.preventDefault();
@@ -222,10 +286,7 @@
       if (on) wishlist.add(id);
       else wishlist.delete(id);
       // sync the original and its clones
-      viewport.querySelectorAll(`.w-card[data-product-id="${id}"] [data-slot="wish"]`).forEach((btn) => {
-        btn.setAttribute('aria-pressed', String(on));
-        btn.setAttribute('aria-label', t(on ? 'wishRemove' : 'wishAdd', { name: p.name }));
-      });
+      viewport.querySelectorAll(`.w-card[data-product-id="${CSS.escape(id)}"] [data-slot="wish"]`).forEach((btn) => fillWish(btn, p, on));
       toast(t(on ? 'wishAdded' : 'wishRemoved'));
       track('wishlist_click', { product_id: id, position, state: on ? 'added' : 'removed' });
       return;
@@ -277,12 +338,14 @@
       fields: [
         { key: 'addToCart', type: 'switch', label: 'Dodaj do koszyka', rbh: 0, value: false },
         { key: 'wishlist', type: 'switch', label: 'Dodaj do ulubionych', rbh: 0, value: false },
-        { key: 'badges', type: 'switch', label: 'Badge/Emblemat', rbh: 0, value: false }
+        { key: 'badges', type: 'switch', label: 'Badge/Emblemat', rbh: 0, value: false },
+        { key: 'colors', type: 'switch', label: 'Kolory', rbh: 0, value: false }
       ],
       onChange: (key, value) => {
         if (key === 'addToCart') root.classList.toggle('has-cart', value);
         if (key === 'wishlist') root.classList.toggle('has-wish', value);
         if (key === 'badges') root.classList.toggle('has-badges', value);
+        if (key === 'colors') root.classList.toggle('has-colors', value);
       }
     });
   } else {

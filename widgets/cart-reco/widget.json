@@ -7,6 +7,7 @@
   "step": "card",
   "autoplay": false,
   "autoplayMs": 5000,
+  "colorVariants": true,
   "texts": {
     "prev": "Poprzednie produkty",
     "next": "Następne produkty",
@@ -33,6 +34,9 @@
     "badgeBestseller": "Bestseller",
     "labelSuggested": "Cena sugerowana:",
     "labelLowest": "Najniższa cena:",
-    "pricePrefix": "Cena:"
+    "pricePrefix": "Cena:",
+    "colorsGroup": "Dostępne kolory",
+    "colorLabel": "Kolor: {color}",
+    "colorsMore": "+{n}"
   }
 }

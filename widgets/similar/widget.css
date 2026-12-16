@@ -462,6 +462,62 @@
   .w-similar .w-card__wish:hover { transform: scale(1.08); color: var(--color-wish); }
 }
 
+/* Color variants bottom-left on the photo, outside the link; option "Kolory".
+   The box covers the photo (same ratio, the media is the first thing in the card), clicks pass
+   through it to the link except on the dots. */
+.w-similar .w-card__swatches {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: var(--image-ratio);
+  padding: var(--space-1);
+  pointer-events: none;
+}
+.w-similar .w-card__swatches[hidden] { display: none; }
+@media (min-width: 640px) {
+  /* the overlay arrows reach half their width into the outer cards: keep the dots clear of them */
+  .w-similar .w-card__swatches { padding-left: calc(var(--arrow-size, 40px) / 2 + var(--space-1)); }
+}
+.w-similar .w-card__swatch {
+  position: relative;
+  width: 28px;              /* hit area; the dot itself is 20px */
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.w-similar .w-card__swatch::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: var(--swatch, var(--color-border));
+  border: 2px solid var(--color-bg);
+  box-shadow: 0 0 0 1px var(--color-border);   /* light colors stay visible on a white photo */
+  transition: box-shadow var(--transition-fast), transform var(--transition-fast);
+}
+.w-similar .w-card__swatch[aria-pressed="true"]::before { box-shadow: 0 0 0 2px var(--color-text); }
+.w-similar .w-card__swatch:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -1px; }
+@media (hover: hover) and (pointer: fine) {
+  .w-similar .w-card__swatch:hover::before { transform: scale(1.12); }
+}
+.w-similar .w-card__swatch-more {
+  align-self: center;
+  margin-left: 2px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* Option "Kolory" off (default): no color dots */
+.w-similar:not(.has-colors) .w-card__swatches { display: none; }
+
 /* Option "Dodaj do koszyka" off (default, Standard): products only, at every width */
 .w-similar:not(.has-cart) .w-card__cart { display: none; }
 

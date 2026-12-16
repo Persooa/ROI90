@@ -11,7 +11,7 @@
       "pageDescription": "Demo ramki rekomendacyjnej „Ostatnio oglądane” na stronie głównej sklepu – wersja desktop i mobile.",
       "title": "Ostatnio oglądane",
       "campaignId": "demo-last-seen",
-      "pick": ["NH10264", "NH10004", "NH10432", "NH10597", "NH10595", "NH10758", "NH10895", "NH10936"],
+      "pick": ["NH10281", "NH10029", "NH10451", "NH10597", "NH10595", "NH10756", "NH10895", "NH10949"],
       "autoplay": false,
       "autoplayMs": 5000,
       "step": "card"
