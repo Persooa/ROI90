@@ -14,9 +14,32 @@
       "freeShippingThreshold": 5000,
       "maxQty": 10,
       "campaignId": "demo-cart-reco",
-      "pick": ["NH10867", "NH10873", "NH10633", "NH10591", "NH10246", "NH10753", "NH10841", "NH10820"],
+      "pick": [
+        "NH10867",
+        "NH10873",
+        "NH10633",
+        "NH10591",
+        "NH10246",
+        "NH10753",
+        "NH10841",
+        "NH10820"
+      ],
       "autoplay": false,
       "step": "card"
+    },
+    {
+      "vertical": "home",
+      "widget": "popup-exit-intent",
+      "slot": "main",
+      "frameLabel": "Scenariusz ROI · Okazja dnia przy wyjściu z koszyka",
+      "pageTitle": "Popup exit-intent – Okazja dnia w koszyku | Demo ROI",
+      "pageDescription": "Demo popupu „Okazja dnia”, który pokazuje się, gdy klient próbuje wyjść z koszyka bez produktów dodatkowych – wersja desktop i mobile.",
+      "cartItems": ["NH10001", "NH10095"],
+      "shippingCost": 149,
+      "freeShippingThreshold": 5000,
+      "maxQty": 10,
+      "campaignId": "demo-exit-intent",
+      "pick": ["NH10867", "NH10666"]
     }
   ]
 }
