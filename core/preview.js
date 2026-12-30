@@ -597,7 +597,7 @@
       head.className = 'order__item-head';
       const num = document.createElement('span');
       num.className = 'order__num';
-      num.textContent = `${i + 1}.`;
+      num.textContent = String(i + 1);   // the dot is added by CSS on screen; the printout shows a badge
       const title = document.createElement('b');
       title.textContent = it.title;
       head.append(num, title);
@@ -646,7 +646,15 @@
       rm.setAttribute('aria-label', `Usuń: ${it.title}`);
       acts.append(viewBtn, rm);
 
-      li.append(head, meta, chips, note, notePrint, acts);
+      // Printed only: a link to the live demo with the same options (PDF viewers keep it clickable)
+      const link = document.createElement('a');
+      link.className = 'order__print-link';
+      link.href = location.origin + baseDir() + it.url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.textContent = 'Zobacz działające demo →';
+
+      li.append(head, meta, chips, note, notePrint, link, acts);
       orderList.append(li);
       if (activeNote === it.id) {
         note.focus();

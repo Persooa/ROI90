@@ -3,8 +3,8 @@
 body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: #1f2328; color: #e6e6e6; height: 100vh; display: flex; flex-direction: column; }
 
 /* ---- Toolbar ---- */
-.controls { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; padding: 10px 16px; background: #2b3036; }
-.group { display: flex; align-items: center; gap: 6px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 10px 16px; background: #2b3036; }
+.group { display: flex; align-items: center; gap: 6px; flex: none; }   /* a group never shrinks or splits: the file pill is the one that gives way */
 .group > span, .group > label { opacity: .6; margin-right: 4px; }
 button, select { font: inherit; color: inherit; background: #3a4048; border: 1px solid transparent; border-radius: 6px; padding: 5px 12px; cursor: pointer; }
 button:hover:not(:disabled), select:hover:not(:disabled) { background: #454c55; }
@@ -16,11 +16,18 @@ button:disabled, select:disabled { opacity: .4; cursor: default; }
 .btn-icon svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #back, #forward { padding: 5px 9px; }
 select { padding-right: 8px; }
+/* Narrow toolbar: the device, events and options buttons shrink to icons (they keep aria-label / title), group labels go */
+@media (max-width: 1360px) {
+  .controls { gap: 10px 12px; }
+  .grp-label, .btn-icon .lbl { display: none; }
+  .group[data-group="device"] .btn-icon, #toggleLog, #toggleOpts { padding: 6px 9px; }
+}
 select option { background: #2b3036; color: #e6e6e6; }
 select option:disabled { color: #7a828c; }
 
 /* Which page is open: a pill with the vertical and the page name; it opens a list of all built pages */
-.file { position: relative; flex: 1 1 340px; min-width: 0; display: flex; align-items: center; }
+/* basis 0: the wrap decision uses this basis, so a big basis would push "Resetuj" to a second row; the pill takes whatever is left (min 150px) */
+.file { position: relative; flex: 1 1 0; min-width: 150px; display: flex; align-items: center; }
 .file__btn { display: inline-flex; align-items: center; gap: 10px; flex: 0 1 auto; min-width: 0; max-width: 100%; padding: 6px 10px 6px 6px;
   background: #1f2328; border: 1px solid #3a4048; border-radius: 10px; }
 .file__btn:hover:not(:disabled), .file__btn[aria-expanded="true"] { background: #1f2328; border-color: #6b7480; }
@@ -163,20 +170,62 @@ iframe { border: 0; background: #fff; height: 100%; width: 100%; border-radius: 
 .pv-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { .pv-toast { transition: none; } }
 
-/* Print / PDF: only the order, black on white */
+.order__num::after { content: '.'; }
+.order__print-logo, .order__print-lead, .order__print-link { display: none; }
+
+/* Print / PDF: A4 document – logo header, numbered cards with option pills, a link to each live demo, page footer.
+   Brand colours live in the variables below: change them here only. */
+@page { size: A4; margin: 16mm 14mm 20mm; }
 @media print {
-  body { display: block; height: auto; background: #fff; color: #000; }
+  :root {
+    --print-brand: #1d4ed8;        /* accent: header rule, badges, links */
+    --print-brand-soft: #e8eefc;   /* tint: option pills, note background */
+    --print-ink: #111827;
+    --print-muted: #6b7280;
+    --print-line: #e5e7eb;
+  }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { display: block; height: auto; background: #fff; color: var(--print-ink); font: 10.5pt/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
   .controls, .view, .panels, .pv-toast, .order__close, .order__add, .order__hint, .order__actions, .order__item-acts, .order textarea { display: none !important; }
   .stage { padding: 0; }
-  .order, .order[hidden] { position: static; display: block; width: auto; max-width: none; overflow: visible; padding: 0; color: #000; background: none;
-    border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; font-size: 12pt; }
-  .order__head h3 { font-size: 18pt; opacity: 1; text-transform: none; letter-spacing: 0; }
-  .order__print-meta { display: block; margin: 4px 0 16px; color: #555; }
-  .order__print-text:not(:empty) { display: block; margin: 4px 0 0; white-space: pre-wrap; }
-  .order__item { margin-bottom: 10px; padding: 10px 0; border: 0; border-bottom: 1px solid #ccc; border-radius: 0; background: none; break-inside: avoid; }
-  .order__meta { color: #555; }
-  .order__chips li { color: #000; background: none; border: 1px solid #999; white-space: normal; }
-  .order__note { margin-top: 12px; }
-  .order__note > span:first-child { opacity: 1; }
+  .order, .order[hidden] { position: static; display: block; width: auto; max-width: none; overflow: visible; padding: 0; color: var(--print-ink); background: none;
+    border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; font-size: inherit; }
+
+  /* Header: logo on the left, title and date on the right, a brand rule underneath */
+  .order__head { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 20px; align-items: center;
+    padding-bottom: 12px; margin-bottom: 14px; border-bottom: 3px solid var(--print-brand); }
+  .order__print-logo { display: block; grid-row: 1 / span 2; height: 40px; width: auto; }
+  .order__head h3 { grid-column: 2; margin: 0; text-align: right; font: 700 22pt/1.1 system-ui, sans-serif; letter-spacing: -.01em; text-transform: none; opacity: 1; color: var(--print-ink); }
+  .order__print-meta { display: block; grid-column: 2; grid-row: 2; margin: 0; text-align: right; font-size: 9.5pt; color: var(--print-muted); }
+  .order__print-lead { display: block; margin: 0 0 16px; padding: 10px 14px; border-radius: 8px; background: var(--print-brand-soft); color: var(--print-ink); font-size: 10pt; }
+
+  /* Items: numbered cards */
+  .order__list { display: block; margin: 0; padding: 0; }
+  .order__item { margin: 0 0 12px; padding: 12px 14px 12px 16px; border: 1px solid var(--print-line); border-left: 4px solid var(--print-brand);
+    border-radius: 8px; background: #fff; break-inside: avoid; page-break-inside: avoid; }
+  .order__item.is-open { border-color: var(--print-line); border-left-color: var(--print-brand); }   /* "open page" marker is screen-only */
+  .order__item-head { display: flex; align-items: center; gap: 10px; }
+  .order__num { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--print-brand); color: #fff; font: 700 10pt/1 system-ui, sans-serif; opacity: 1; }
+  .order__num::after { content: none; }
+  .order__item-head b { font-size: 12.5pt; line-height: 1.25; }
+  .order__meta { display: block; margin: 3px 0 8px 32px; color: var(--print-muted); font-size: 9.5pt; }
+  .order__chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 0 32px; }
+  .order__chips li { padding: 2px 10px; font-size: 9pt; border-radius: 999px; border: 0; background: var(--print-brand-soft); color: var(--print-brand); font-weight: 600; white-space: normal; }
+  .order__chips li.is-empty { background: #f3f4f6; color: var(--print-muted); font-weight: 500; }
+  .order__print-text:not(:empty) { display: block; margin: 8px 0 0 32px; padding: 6px 10px; border-left: 3px solid var(--print-line); background: #f9fafb; border-radius: 0 6px 6px 0;
+    white-space: pre-wrap; font-size: 9.5pt; }
+  .order__print-link { display: inline-block; margin: 8px 0 0 32px; color: var(--print-brand); font-weight: 600; font-size: 9.5pt; text-decoration: none; }
+
+  /* General notes */
+  .order__note { margin-top: 16px; break-inside: avoid; }
+  .order__note > span:first-child { opacity: 1; font-weight: 700; font-size: 10.5pt; color: var(--print-brand); }
+  .order__note .order__print-text:not(:empty) { margin: 6px 0 0; padding: 10px 14px; border: 0; border-radius: 8px; background: var(--print-brand-soft); }
   .order__note:has(.order__print-text:empty) { display: none; }
+
+}
+/* Footer on every page: margin boxes (Chrome / Edge 131+; other browsers print without a footer) */
+@page {
+  @bottom-left { content: "Demo ROI · zamówienie z podglądu demo"; font: 8.5pt system-ui, sans-serif; color: #6b7280; }
+  @bottom-right { content: counter(page) " / " counter(pages); font: 8.5pt system-ui, sans-serif; color: #6b7280; }
 }

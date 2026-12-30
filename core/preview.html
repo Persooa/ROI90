@@ -37,31 +37,31 @@
   </div>
 
   <div class="group">
-    <label for="theme">Motyw</label>
+    <label for="theme" class="grp-label">Motyw</label>
     <select id="theme" disabled></select>
   </div>
 
-  <div class="group" data-group="device"><span>Urządzenie</span>
+  <div class="group" data-group="device"><span class="grp-label">Urządzenie</span>
     <button class="btn-icon" data-v="desktop" aria-label="Desktop">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Desktop
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="lbl">Desktop</span>
     </button>
     <button class="btn-icon" data-v="tablet" aria-label="Tablet">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M11 18h2"/></svg>Tablet
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M11 18h2"/></svg><span class="lbl">Tablet</span>
     </button>
     <button class="btn-icon" data-v="mobile" aria-label="Mobile">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>Mobile
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><span class="lbl">Mobile</span>
     </button>
   </div>
 
   <div class="group">
-    <button class="btn-icon" id="toggleLog" aria-pressed="true" aria-controls="log">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Eventy
+    <button class="btn-icon" id="toggleLog" aria-pressed="true" aria-controls="log" aria-label="Eventy" title="Eventy">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="lbl">Eventy</span>
     </button>
   </div>
 
   <div class="group">
-    <button class="btn-icon" id="toggleOpts" aria-pressed="true" aria-controls="opts" disabled title="Ta strona nie ma opcji">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Opcje
+    <button class="btn-icon" id="toggleOpts" aria-pressed="true" aria-controls="opts" aria-label="Opcje" disabled title="Ta strona nie ma opcji">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="lbl">Opcje</span>
     </button>
   </div>
 
@@ -73,12 +73,14 @@
   <!-- Left drawer: the order (kept in localStorage; printed alone with "Drukuj / PDF") -->
   <aside class="order" id="order" aria-labelledby="orderTitle" hidden>
     <div class="order__head">
+      <img class="order__print-logo" src="logo.svg" alt="">
       <h3 id="orderTitle">Zamówienie</h3>
       <button type="button" class="order__close" id="orderClose" aria-label="Zamknij zamówienie" title="Zamknij">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
+      <p class="order__print-meta" id="orderPrintMeta"></p>
     </div>
-    <p class="order__print-meta" id="orderPrintMeta"></p>
+    <p class="order__print-lead">Poniżej wybrane scenariusze rekomendacji wraz z opcjami. Każdy z nich możesz otworzyć jako działające demo.</p>
     <button type="button" class="order__add" id="orderAdd">+ Dodaj bieżącą ramkę</button>
     <p class="order__hint" id="orderHint"></p>
     <ol class="order__list" id="orderList"></ol>
