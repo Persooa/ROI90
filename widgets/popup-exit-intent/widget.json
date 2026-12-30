@@ -1,0 +1,47 @@
+{
+  "type": "popup-exit-intent",
+  "related": "complementary",
+  "onlySale": true,
+  "count": 2,
+  "title": "Okazja dnia",
+  "ignoreUnusedVars": true,
+  "conditionsTitle": "Kiedy pokazuje się popup",
+  "conditions": [
+    "Klient jest w koszyku i ma w nim co najmniej jeden produkt.",
+    "W koszyku nie ma produktów dodatkowych dodanych z rekomendacji.",
+    "Klient próbuje wyjść z koszyka: kursor ucieka w górę strony (desktop), klik w „Przejdź do dostawy” lub „Kontynuuj zakupy”, szybkie przewinięcie w górę (mobile).",
+    "Popup pokazuje się raz na wejście. W „Opcje” można włączyć tryb demo, w którym pokazuje się za każdym razem."
+  ],
+  "params": {
+    "extraDiscount": 35,
+    "heading": "Okazja dnia!"
+  },
+  "texts": {
+    "lead": "Ta oferta jest dostępna tylko dziś",
+    "note": "Rabat zostanie naliczony w koszyku. Obowiązuje na jedną sztukę produktu.",
+    "close": "Zamknij",
+    "pricePrefix": "Cena:",
+    "oldPricePrefix": "Cena regularna:",
+    "discount": "−{pct}%",
+    "discountLabel": "Rabat {pct}%",
+    "cartAdd": "Do koszyka",
+    "cartAddLabel": "Dodaj do koszyka: {name}",
+    "cartAdded": "Dodano ✓",
+    "cartAddedLabel": "Dodano do koszyka: {name}",
+    "cartToast": "Dodano do koszyka: {name}",
+    "wishAdd": "Dodaj do ulubionych: {name}",
+    "wishRemove": "Usuń z ulubionych: {name}",
+    "wishAdded": "Dodano do ulubionych",
+    "wishRemoved": "Usunięto z ulubionych",
+    "productToast": "W realnym wdrożeniu: przejście do karty produktu",
+    "hintTitle": "Popup „Okazja dnia” przy wyjściu z koszyka",
+    "hintText": "Popup pojawi się, gdy klient spróbuje opuścić koszyk bez produktów dodatkowych:",
+    "hintMouse": "Desktop: wyjedź kursorem w górę, poza stronę",
+    "hintLinks": "Kliknij „Przejdź do dostawy” albo „Kontynuuj zakupy”",
+    "hintScroll": "Mobile: przewiń stronę w dół, a potem szybko w górę",
+    "hintButton": "Pokaż popup",
+    "hintShown": "Popup już się pokazał w tej wizycie (odśwież stronę albo włącz tryb demo w „Opcje”).",
+    "hintBlockedEmpty": "Koszyk jest pusty, więc popup się nie pokaże.",
+    "hintBlockedExtras": "W koszyku jest już produkt dodatkowy, więc popup się nie pokaże."
+  }
+}

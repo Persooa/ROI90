@@ -1,0 +1,25 @@
+<!--
+  Product card of the "Okazja dnia" exit-intent popup. Filled in widget.js via data-slot attributes.
+  Prices are the deal prices (regular price minus params.extraDiscount), not the catalog sale price.
+-->
+<template id="rk-exit-card">
+  <li class="rk-exit-card">
+    <div class="rk-exit-card__media">
+      <a class="rk-exit-card__img-link" data-slot="imageLink" href="#" tabindex="-1" aria-hidden="true">
+        <img class="rk-exit-card__img" data-slot="image" src="" alt="" loading="lazy" decoding="async" width="400" height="400">
+      </a>
+      <span class="rk-exit-card__badge" data-slot="badge"></span>
+      <button class="rk-exit-card__wish" type="button" data-slot="wish" aria-pressed="false" aria-label="">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M12 20.5s-7.5-4.6-9.3-9.2C1.5 8.1 3.4 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.6 0 5.5 3.6 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+    <h3 class="rk-exit-card__name"><a data-slot="link" href="#"></a></h3>
+    <p class="rk-exit-card__prices">
+      <s class="rk-exit-card__old" data-slot="oldPrice"></s>
+      <span class="rk-exit-card__price" data-slot="price"></span>
+    </p>
+    <button class="rk-exit-card__add" type="button" data-slot="cartAdd"></button>
+  </li>
+</template>

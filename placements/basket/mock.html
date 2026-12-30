@@ -4,6 +4,8 @@
      The basket (build entry "cartItems") is shown for real: rows, summary, free-shipping bar.
      Without cartItems the mock shows the empty basket (class is-empty), frame under the message.
      Slots in double braces: frameLabel, widget, cartState, cartCount (initial state)
+     "Przejdź do dostawy" and "Kontynuuj zakupy" are real links out of the basket ([data-mk-exit]): here they only
+     show a toast; an exit-intent widget (popup-exit-intent) catches them first.
      The script at the end renders rows + summary from the shared basket state (ROI.cart,
      core/cart.js) and re-renders on every change – from its own steppers or from widgets.
      Demo only: nothing is saved.
@@ -29,6 +31,7 @@
     height: 28px;
     flex: none;
   }
+
 
   .mk-nav {
     display: none;
@@ -101,6 +104,40 @@
     flex-direction: column;
     gap: 16px;
     margin: 24px 0 8px;
+  }
+
+  .mk-head__main {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  /* "← Kontynuuj zakupy": real link out of the basket ([data-mk-exit]) */
+  .mk-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--color-text-muted);
+    font-family: var(--font-body);
+    font-size: var(--font-size-sm);
+    text-decoration: none;
+    border-radius: 2px;
+  }
+
+  .mk-back svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .mk-back:hover {
+    color: var(--color-text);
+    text-decoration: underline;
+  }
+
+  .mk-back:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
   }
 
   .mk-title {
@@ -490,8 +527,21 @@
     font-weight: 700;
   }
 
+  /* "Przejdź do dostawy": real link out of the basket ([data-mk-exit]), clickable inside .roi-bg */
   .mk-sum__btn {
     margin-top: 16px;
+    pointer-events: auto;
+    cursor: pointer;
+    transition: background var(--transition-fast);
+  }
+
+  .mk-sum__btn:hover {
+    background: var(--color-cta-hover-bg);
+  }
+
+  .mk-sum__btn:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
   }
 
   .mk-sum__pay {
@@ -690,7 +740,13 @@
 
 <main class="roi-page">
   <div class="mk-head">
-    <h1 class="mk-title" tabindex="-1" data-mk-title>Koszyk</h1>
+    <div class="mk-head__main">
+      <a class="mk-back" href="#" data-mk-exit="continue"
+         data-mk-toast="W realnym wdrożeniu: powrót do zakupów"><svg viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+        aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Kontynuuj zakupy</a>
+      <h1 class="mk-title" tabindex="-1" data-mk-title>Koszyk</h1>
+    </div>
     <ol class="mk-steps roi-bg" aria-label="Kroki zamówienia">
       <li class="mk-step mk-step--active" aria-current="step"><span
         class="mk-step__no">1</span><span class="mk-step__label">Koszyk</span></li>
@@ -748,7 +804,8 @@
           <div class="mk-free__fill" data-mk-free-fill></div>
         </div>
       </div>
-      <a class="mk-btn mk-sum__btn" href="#" tabindex="-1">Przejdź do dostawy</a>
+      <a class="mk-btn mk-sum__btn" href="#" data-mk-exit="checkout"
+         data-mk-toast="W realnym wdrożeniu: przejście do dostawy">Przejdź do dostawy</a>
       <div class="mk-sum__pay" aria-hidden="true">
         <div class="sk"></div>
         <div class="sk"></div>
@@ -853,6 +910,20 @@
     'use strict';
     // Basket demo: rows + summary from the shared state (core/cart.js → ROI.cart).
     // The mock sits before the core scripts, so it starts on DOMContentLoaded.
+
+    // Links out of the basket ([data-mk-exit]): demo, no navigation, only a toast.
+    // An exit-intent widget may handle the click first (capture phase) and stop it.
+    document.addEventListener('click', (e) => {
+      const link = e.target.closest('[data-mk-exit]');
+      if (!link) return;
+      e.preventDefault();
+      const toast = document.getElementById('roi-toast');
+      if (!toast || !link.dataset.mkToast) return;
+      toast.textContent = link.dataset.mkToast;
+      toast.classList.add('is-visible');
+      clearTimeout(toast.mkTimer);
+      toast.mkTimer = setTimeout(() => toast.classList.remove('is-visible'), 2600);
+    });
     document.addEventListener('DOMContentLoaded', () => {
       const cart = window.ROI && window.ROI.cart;
       const root = document.querySelector('[data-mk-cart]');
