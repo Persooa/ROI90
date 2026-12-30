@@ -7,7 +7,7 @@
    Requires core/tracker.js and core/cart.js (the build inserts them earlier) and Swiper (bundle loaded by widget.html).
    Basket controls read and change the shared demo basket (ROI.cart); cart tracking
    (product.addToCart, product.removeFromCart, cart.status) is sent by core/cart.js.
-   Demo options (ROI.options, the "Opcje" window): Standard (base, products only) plus the
+   Demo options (ROI.options, the "Opcje" window; wrapped in ROI.state.options, so the switches are remembered between pages): Standard (base, products only) plus the
    switches "Dodaj do koszyka", "Dodaj do ulubionych", "Badge/Emblemat", "Social Proof" and "Kolory", all off at start.
    Social Proof (stars + "4,5 (18)") comes from core/social-proof.js; products without valid
    rating/reviewCount show nothing.
@@ -386,7 +386,7 @@
   // the heart, the badges and the ratings until onChange adds has-cart / has-wish / has-badges / has-proof (+ has-colors).
   // The basket itself (ROI.cart) is not touched, so switching back shows the current quantities.
   if (options) {
-    options.register({
+    options.register(ROI.state.options({
       id: 'bestseller',
       title: 'Bestsellery',
       base: { label: 'Standard', rbh: 0 }, // placeholder values: set RBH per option
@@ -404,7 +404,7 @@
         if (key === 'socialProof') root.classList.toggle('has-proof', value);
         if (key === 'colors') root.classList.toggle('has-colors', value);
       }
-    });
+    }));
   } else {
     console.warn('[bestseller] ROI.options is missing: the "Opcje" window needs core/preview-bridge.js in the build');
   }

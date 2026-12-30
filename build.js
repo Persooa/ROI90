@@ -523,6 +523,7 @@ function buildOne(placementCfg, entry) {
   const js = [
     '/* core/tracker.js */', read(p('core', 'tracker.js')),
     '/* core/preview-bridge.js */', readOptional(p('core', 'preview-bridge.js')), // forwards events to preview.html when framed
+    '/* core/state.js */', read(p('core', 'state.js')), // saved demo state; wraps ROI.options.register, so it must come after the bridge
     '/* core/carousel.js */', read(p('core', 'carousel.js')),
     '/* core/popup.js */', read(p('core', 'popup.js')),
     '/* core/frame-help.js */', read(p('core', 'frame-help.js')), // "?" popup of the frame label
