@@ -743,6 +743,17 @@
     toast(await copyText(summaryText()) ? 'Podsumowanie skopiowane do schowka' : 'Nie udało się skopiować');
     trackPreview('order.copy', {items: order.items.length});
   });
+  // The browser proposes the document title as the PDF file name: use a readable one while printing
+  // ("Demo ROI - zamówienie 2026-12-30.pdf" instead of "Preview – home/404.html.pdf"); beforeprint also covers Ctrl/Cmd+P
+  let titleBeforePrint = null;
+  window.addEventListener('beforeprint', () => {
+    if (titleBeforePrint === null) titleBeforePrint = document.title;
+    document.title = `Demo ROI - zamówienie ${new Date().toLocaleDateString('sv-SE')}`;   // sv-SE = YYYY-MM-DD, local date
+  });
+  window.addEventListener('afterprint', () => {
+    if (titleBeforePrint !== null) document.title = titleBeforePrint;
+    titleBeforePrint = null;
+  });
   $('orderPrint').addEventListener('click', () => {
     trackPreview('order.print', {items: order.items.length});
     window.print();
